@@ -9,7 +9,6 @@ import asyncio
 import base64
 import json
 import os
-import socket
 import sys
 import time
 import traceback
@@ -74,11 +73,7 @@ def fetch_sub(url):
 
 
 def parse_identity(link):
-    """Возвращает (proto, host, port, name, dedup_key).
-
-    Для нестандартных схем (portal, warp, hy2, anytls, happ и др.) не отбрасывает ссылку,
-    а дедуплицирует по нормализованной строке.
-    """
+    """Возвращает словарь с полями ссылки и ключом дедупликации."""
     raw = link.strip()
     proto = raw.split("://", 1)[0].lower() if "://" in raw else "unknown"
     name = ""
@@ -159,7 +154,6 @@ async def tcp_filter(servers):
         if ms is not None:
             s["tcp_ms"] = ms
             alive_ids.add(s["idx"])
-    # В режиме tcp сохраняем живые по TCP; если у редкой ссылки нет host/port, оставляем её
     return [s for s in servers if s["idx"] in alive_ids or not (s["host"] and s["port"])]
 
 
