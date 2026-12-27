@@ -12,8 +12,8 @@
     "links": 324,
     "dups": 0,
     "unique": 291,
-    "tcp": 285,
-    "good": 285
+    "tcp": 284,
+    "good": 284
    },
    {
     "name": "roskompozor (mos.ru)",
@@ -60,41 +60,51 @@
    "parsed": 2357,
    "dups": 235,
    "unique": 2122,
-   "tcp_ok": 2099,
-   "working": 2099
+   "tcp_ok": 2098,
+   "working": 2098
   },
   "top": [
    {
+    "name": "173.232.201.60",
+    "latency": 5,
+    "sub": "roskompozor (mos.ru)"
+   },
+   {
+    "name": "173.232.201.26",
+    "latency": 5,
+    "sub": "roskompozor (mos.ru)"
+   },
+   {
+    "name": "173.232.201.62",
+    "latency": 5,
+    "sub": "roskompozor (mos.ru)"
+   },
+   {
+    "name": "45.86.50.17",
+    "latency": 5,
+    "sub": "roskompozor (mos.ru)"
+   },
+   {
     "name": "🇺🇸 США [#РКП]",
-    "latency": 2,
-    "sub": "roskompozor (mos.ru)"
-   },
-   {
-    "name": "50.3.39.24",
-    "latency": 3,
-    "sub": "roskompozor (mos.ru)"
-   },
-   {
-    "name": "67.220.70.102",
-    "latency": 3,
-    "sub": "roskompozor (mos.ru)"
-   },
-   {
-    "name": "45.86.48.15",
-    "latency": 3,
-    "sub": "roskompozor (mos.ru)"
-   },
-   {
-    "name": "23.158.200.116",
-    "latency": 3,
+    "latency": 5,
     "sub": "roskompozor (mos.ru)"
    }
   ],
-  "finished": "2026-12-27T12:18:19+00:00",
+  "finished": "2026-12-27T12:20:39+00:00",
   "duration_sec": 6
  },
- "last_success": "2026-12-27T12:18:19+00:00",
+ "last_success": "2026-12-27T12:20:39+00:00",
  "history": [
+  {
+   "time": "2026-12-27T12:20:39+00:00",
+   "status": "success",
+   "mode": "tcp",
+   "subs_ok": 4,
+   "subs_total": 4,
+   "unique": 2122,
+   "working": 2098,
+   "duration_sec": 6
+  },
   {
    "time": "2026-12-27T12:18:19+00:00",
    "status": "success",
