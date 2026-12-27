@@ -3,7 +3,7 @@
   "mode": "tcp",
   "status": "partial",
   "errors": [
-   "Подписка «roskompozor (mos.ru)»: HTML вместо подписки (сайт/заглушка)"
+   "Подписка «roskompozor (mos.ru)»: таймаут (30 с)"
   ],
   "warnings": [],
   "subs": [
@@ -14,13 +14,13 @@
     "links": 324,
     "dups": 0,
     "unique": 291,
-    "tcp": 283,
-    "good": 283
+    "tcp": 285,
+    "good": 285
    },
    {
     "name": "roskompozor (mos.ru)",
     "ok": false,
-    "error": "HTML вместо подписки (сайт/заглушка)",
+    "error": "таймаут (30 с)",
     "links": 0,
     "dups": 0,
     "unique": 0,
@@ -61,41 +61,51 @@
    "parsed": 335,
    "dups": 33,
    "unique": 302,
-   "tcp_ok": 292,
-   "working": 292
+   "tcp_ok": 294,
+   "working": 294
   },
   "top": [
    {
     "name": "🇺🇸🕊♥️🏴 [LTE] #37",
-    "latency": 4,
+    "latency": 51,
     "sub": "SlavaKat gist"
    },
    {
     "name": "Бесплатный VPN tg:VLESSFORU 🇺🇸",
-    "latency": 28,
-    "sub": "vlessfo"
-   },
-   {
-    "name": "Бесплатный VPN tg:VLESSFORU 🇨🇦",
-    "latency": 62,
+    "latency": 67,
     "sub": "vlessfo"
    },
    {
     "name": "Бесплатный VPN tg:VLESSFORU 🇺🇸",
-    "latency": 63,
+    "latency": 71,
     "sub": "vlessfo"
    },
    {
-    "name": "LTE/5G Beeline MegafonYota Tele2 🇪🇺",
-    "latency": 78,
+    "name": "Бесплатный VPN tg:VLESSFORU 🇫🇷",
+    "latency": 85,
+    "sub": "vlessfo"
+   },
+   {
+    "name": "LTE/5G Все операторы 🇪🇺",
+    "latency": 87,
     "sub": "vlessfo"
    }
   ],
-  "finished": "2026-12-27T12:11:05+00:00",
-  "duration_sec": 5
+  "finished": "2026-12-27T12:15:34+00:00",
+  "duration_sec": 33
  },
- "last_success": "2026-12-27T12:11:05+00:00",
+ "last_success": "2026-12-27T12:15:34+00:00",
  "history": [
+  {
+   "time": "2026-12-27T12:15:34+00:00",
+   "status": "partial",
+   "mode": "tcp",
+   "subs_ok": 3,
+   "subs_total": 4,
+   "unique": 302,
+   "working": 294,
+   "duration_sec": 33
+  },
   {
    "time": "2026-12-27T12:11:05+00:00",
    "status": "partial",
