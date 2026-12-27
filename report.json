@@ -29,11 +29,11 @@
     "name": "roskompozor (mos.ru)",
     "ok": true,
     "error": null,
-    "links": 45,
+    "links": 46,
     "dups": 0,
-    "unique": 45,
+    "unique": 46,
     "tcp": 0,
-    "good": 45
+    "good": 46
    },
    {
     "name": "v17",
@@ -49,29 +49,39 @@
     "name": "v24",
     "ok": true,
     "error": null,
-    "links": 58,
+    "links": 96,
     "dups": 0,
-    "unique": 58,
+    "unique": 96,
     "tcp": 0,
-    "good": 58
+    "good": 96
    }
   ],
   "skipped": {},
   "parsed": 0,
   "totals": {
-   "links": 412,
-   "parsed": 412,
+   "links": 451,
+   "parsed": 451,
    "dups": 0,
-   "unique": 412,
+   "unique": 451,
    "tcp_ok": 0,
-   "working": 412
+   "working": 451
   },
   "top": [],
-  "finished": "2026-12-27T15:34:48+00:00",
-  "duration_sec": 6
+  "finished": "2026-12-27T16:00:45+00:00",
+  "duration_sec": 3
  },
- "last_success": "2026-12-27T15:34:48+00:00",
+ "last_success": "2026-12-27T16:00:45+00:00",
  "history": [
+  {
+   "time": "2026-12-27T16:00:45+00:00",
+   "status": "success",
+   "mode": "all",
+   "subs_ok": 5,
+   "subs_total": 5,
+   "unique": 451,
+   "working": 451,
+   "duration_sec": 3
+  },
   {
    "time": "2026-12-27T15:34:48+00:00",
    "status": "success",
