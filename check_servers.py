@@ -21,7 +21,7 @@ import requests
 # Только ОБЩЕДОСТУПНЫЕ подписки: проект открытый, всё здесь видно всем. (название, ссылка)
 SUBS = [
     ("vlessfo", "https://sub.vlessfo.ru/vlessforu/working_configs.txt"),
-    ("roskompozor (mos.ru)", "https://hub.mos.ru/rkp/subs/-/raw/main/all"),
+    ("roskompozor (mos.ru)", "https://hub.mos.ru/rkp/subs/-/raw/main/wl"),
     ("SlavaKat gist", "https://gist.githubusercontent.com/SlavaKat/2d75a18830db8315ee79d58f5ee62e30/raw/"),
     ("dangerden white", "https://raw.githubusercontent.com/dangerden41k/vpn-checker/main/white"),
 ]
