@@ -34,8 +34,8 @@ SUBS = [
     ("SlavaKat gist", "https://gist.githubusercontent.com/SlavaKat/2d75a18830db8315ee79d58f5ee62e30/raw/"),
     ("dangerden white", "https://raw.githubusercontent.com/dangerden41k/vpn-checker/main/white"),
 ]
-# tcp  = только TCP-пинг (быстро); full = TCP + реальная проверка через xray
-MODE = os.environ.get("CHECK_MODE", "tcp").lower()
+# tcp  = только TCP-пинг (быстро); full = tcp + реальная проверка через xray
+MODE = os.environ.get("CHECK_MODE", "full").lower()
 REPORT_JSON = os.environ.get("REPORT_JSON", "report.json")
 REPORT_MD = os.environ.get("REPORT_MD", "report.md")
 HISTORY = 50
