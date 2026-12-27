@@ -3,7 +3,7 @@
   "mode": "tcp",
   "status": "partial",
   "errors": [
-   "Подписка «roskompozor (mos.ru)»: таймаут (30 с)"
+   "Подписка «roskompozor (mos.ru)»: HTML вместо подписки (сайт/заглушка)"
   ],
   "warnings": [],
   "subs": [
@@ -20,7 +20,7 @@
    {
     "name": "roskompozor (mos.ru)",
     "ok": false,
-    "error": "таймаут (30 с)",
+    "error": "HTML вместо подписки (сайт/заглушка)",
     "links": 0,
     "dups": 0,
     "unique": 0,
@@ -31,11 +31,11 @@
     "name": "SlavaKat gist",
     "ok": true,
     "error": null,
-    "links": 39,
-    "dups": 11,
-    "unique": 24,
-    "tcp": 10,
-    "good": 10
+    "links": 51,
+    "dups": 33,
+    "unique": 11,
+    "tcp": 9,
+    "good": 9
    },
    {
     "name": "dangerden white",
@@ -49,53 +49,63 @@
    }
   ],
   "skipped": {
-   "hysteria2": 30,
+   "hysteria2": 33,
    "hy2": 5,
    "anytls": 1,
    "happ": 1,
    "[{\"api\":{\"services\":": 1
   },
-  "parsed": 326,
+  "parsed": 335,
   "totals": {
-   "links": 364,
-   "parsed": 326,
-   "dups": 11,
-   "unique": 315,
-   "tcp_ok": 293,
-   "working": 293
+   "links": 376,
+   "parsed": 335,
+   "dups": 33,
+   "unique": 302,
+   "tcp_ok": 292,
+   "working": 292
   },
   "top": [
    {
-    "name": "Бесплатный VPN tg:VLESSFORU 🇺🇸",
-    "latency": 41,
-    "sub": "vlessfo"
+    "name": "🇺🇸🕊♥️🏴 [LTE] #37",
+    "latency": 4,
+    "sub": "SlavaKat gist"
    },
    {
     "name": "Бесплатный VPN tg:VLESSFORU 🇺🇸",
-    "latency": 46,
+    "latency": 28,
+    "sub": "vlessfo"
+   },
+   {
+    "name": "Бесплатный VPN tg:VLESSFORU 🇨🇦",
+    "latency": 62,
     "sub": "vlessfo"
    },
    {
     "name": "Бесплатный VPN tg:VLESSFORU 🇺🇸",
-    "latency": 99,
+    "latency": 63,
     "sub": "vlessfo"
    },
    {
-    "name": "Бесплатный VPN tg:VLESSFORU 🇫🇷",
-    "latency": 101,
-    "sub": "vlessfo"
-   },
-   {
-    "name": "Бесплатный VPN tg:VLESSFORU 🇫🇷",
-    "latency": 103,
+    "name": "LTE/5G Beeline MegafonYota Tele2 🇪🇺",
+    "latency": 78,
     "sub": "vlessfo"
    }
   ],
-  "finished": "2026-12-27T12:01:13+00:00",
-  "duration_sec": 34
+  "finished": "2026-12-27T12:11:05+00:00",
+  "duration_sec": 5
  },
- "last_success": "2026-12-27T12:01:13+00:00",
+ "last_success": "2026-12-27T12:11:05+00:00",
  "history": [
+  {
+   "time": "2026-12-27T12:11:05+00:00",
+   "status": "partial",
+   "mode": "tcp",
+   "subs_ok": 3,
+   "subs_total": 4,
+   "unique": 302,
+   "working": 292,
+   "duration_sec": 5
+  },
   {
    "time": "2026-12-27T12:01:13+00:00",
    "status": "partial",
