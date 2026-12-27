@@ -1,21 +1,19 @@
 {
  "last_run": {
   "mode": "all",
-  "status": "partial",
-  "errors": [
-   "Подписка «v24»: HTTP 503"
-  ],
+  "status": "success",
+  "errors": [],
   "warnings": [],
   "subs": [
    {
     "name": "mwoi",
     "ok": true,
     "error": null,
-    "links": 10,
+    "links": 11,
     "dups": 0,
-    "unique": 10,
+    "unique": 11,
     "tcp": 0,
-    "good": 10
+    "good": 11
    },
    {
     "name": "vlessfo",
@@ -31,11 +29,11 @@
     "name": "roskompozor (mos.ru)",
     "ok": true,
     "error": null,
-    "links": 73,
+    "links": 41,
     "dups": 0,
-    "unique": 73,
+    "unique": 41,
     "tcp": 0,
-    "good": 73
+    "good": 41
    },
    {
     "name": "v17",
@@ -49,31 +47,41 @@
    },
    {
     "name": "v24",
-    "ok": false,
-    "error": "HTTP 503",
-    "links": 0,
+    "ok": true,
+    "error": null,
+    "links": 58,
     "dups": 0,
-    "unique": 0,
+    "unique": 58,
     "tcp": 0,
-    "good": 0
+    "good": 58
    }
   ],
   "skipped": {},
   "parsed": 0,
   "totals": {
-   "links": 347,
-   "parsed": 347,
+   "links": 374,
+   "parsed": 374,
    "dups": 0,
-   "unique": 347,
+   "unique": 374,
    "tcp_ok": 0,
-   "working": 347
+   "working": 374
   },
   "top": [],
-  "finished": "2026-12-27T15:00:52+00:00",
-  "duration_sec": 7
+  "finished": "2026-12-27T15:10:02+00:00",
+  "duration_sec": 4
  },
- "last_success": "2026-12-27T15:00:52+00:00",
+ "last_success": "2026-12-27T15:10:02+00:00",
  "history": [
+  {
+   "time": "2026-12-27T15:10:02+00:00",
+   "status": "success",
+   "mode": "all",
+   "subs_ok": 5,
+   "subs_total": 5,
+   "unique": 374,
+   "working": 374,
+   "duration_sec": 4
+  },
   {
    "time": "2026-12-27T15:00:52+00:00",
    "status": "partial",
