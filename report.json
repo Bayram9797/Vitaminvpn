@@ -1,8 +1,10 @@
 {
  "last_run": {
   "mode": "all",
-  "status": "success",
-  "errors": [],
+  "status": "partial",
+  "errors": [
+   "Подписка «roskompozor (mos.ru)»: не удалось подключиться (сайт недоступен или блокирует сервер) (после 3 попыток)"
+  ],
   "warnings": [],
   "subs": [
    {
@@ -19,21 +21,21 @@
     "name": "vlessfo",
     "ok": true,
     "error": null,
-    "links": 493,
+    "links": 433,
     "dups": 0,
-    "unique": 493,
+    "unique": 433,
     "tcp": 0,
-    "good": 493
+    "good": 433
    },
    {
     "name": "roskompozor (mos.ru)",
-    "ok": true,
-    "error": null,
-    "links": 104,
+    "ok": false,
+    "error": "не удалось подключиться (сайт недоступен или блокирует сервер) (после 3 попыток)",
+    "links": 0,
     "dups": 0,
-    "unique": 104,
+    "unique": 0,
     "tcp": 0,
-    "good": 104
+    "good": 0
    },
    {
     "name": "v17",
@@ -59,19 +61,29 @@
   "skipped": {},
   "parsed": 0,
   "totals": {
-   "links": 731,
-   "parsed": 731,
+   "links": 567,
+   "parsed": 567,
    "dups": 0,
-   "unique": 731,
+   "unique": 567,
    "tcp_ok": 0,
-   "working": 731
+   "working": 567
   },
   "top": [],
-  "finished": "2026-12-27T22:00:45+00:00",
-  "duration_sec": 3
+  "finished": "2026-12-27T23:01:26+00:00",
+  "duration_sec": 41
  },
- "last_success": "2026-12-27T22:00:45+00:00",
+ "last_success": "2026-12-27T23:01:26+00:00",
  "history": [
+  {
+   "time": "2026-12-27T23:01:26+00:00",
+   "status": "partial",
+   "mode": "all",
+   "subs_ok": 4,
+   "subs_total": 5,
+   "unique": 567,
+   "working": 567,
+   "duration_sec": 41
+  },
   {
    "time": "2026-12-27T22:00:45+00:00",
    "status": "success",
