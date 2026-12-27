@@ -1,0 +1,117 @@
+{
+ "last_run": {
+  "mode": "tcp",
+  "status": "success",
+  "errors": [],
+  "warnings": [],
+  "subs": [
+   {
+    "name": "vlessfo",
+    "ok": true,
+    "error": null,
+    "links": 324,
+    "dups": 0,
+    "unique": 291,
+    "tcp": 286,
+    "good": 286
+   },
+   {
+    "name": "roskompozor (mos.ru)",
+    "ok": true,
+    "error": null,
+    "links": 10,
+    "dups": 0,
+    "unique": 0,
+    "tcp": 0,
+    "good": 0
+   },
+   {
+    "name": "SlavaKat gist",
+    "ok": true,
+    "error": null,
+    "links": 39,
+    "dups": 11,
+    "unique": 24,
+    "tcp": 10,
+    "good": 10
+   },
+   {
+    "name": "dangerden white",
+    "ok": true,
+    "error": null,
+    "links": 1,
+    "dups": 0,
+    "unique": 0,
+    "tcp": 0,
+    "good": 0
+   }
+  ],
+  "skipped": {
+   "hysteria2": 30,
+   "hy2": 5,
+   "anytls": 1,
+   "happ": 1,
+   "})(window, document,": 1,
+   "ym(103633253, 'init'": 1,
+   "ð½ð¸ñðµñðºð°ñ ð¿ð": 2,
+   "ð¼ð°ñññð°ð±ð¸ñð¾": 1,
+   "ñ ð¿ñð¾ñðµññð¸ð": 1,
+   "ð¿ñð¾ðµðºñð¾ð²</p>": 1,
+   "ñâ ñð¾ð¾ð±ñðµññ": 1,
+   "ññð°ññð½ð¸ðºð¾ð²": 1,
+   "ð½ð¾ð»ð¾ð³ð¸ð¹ ð³ð¾ñ": 1,
+   "[{\"api\":{\"services\":": 1
+  },
+  "parsed": 326,
+  "totals": {
+   "links": 374,
+   "parsed": 326,
+   "dups": 11,
+   "unique": 315,
+   "tcp_ok": 296,
+   "working": 296
+  },
+  "top": [
+   {
+    "name": "Бесплатный VPN tg:VLESSFORU 🇺🇸",
+    "latency": 26,
+    "sub": "vlessfo"
+   },
+   {
+    "name": "Бесплатный VPN tg:VLESSFORU 🇺🇸",
+    "latency": 33,
+    "sub": "vlessfo"
+   },
+   {
+    "name": "Бесплатный VPN tg:VLESSFORU 🇨🇦",
+    "latency": 40,
+    "sub": "vlessfo"
+   },
+   {
+    "name": "Бесплатный VPN tg:VLESSFORU 🇺🇸",
+    "latency": 62,
+    "sub": "vlessfo"
+   },
+   {
+    "name": "Бесплатный VPN tg:VLESSFORU 🇳🇱",
+    "latency": 84,
+    "sub": "vlessfo"
+   }
+  ],
+  "finished": "2026-12-27T11:46:21+00:00",
+  "duration_sec": 5
+ },
+ "last_success": "2026-12-27T11:46:21+00:00",
+ "history": [
+  {
+   "time": "2026-12-27T11:46:21+00:00",
+   "status": "success",
+   "mode": "tcp",
+   "subs_ok": 4,
+   "subs_total": 4,
+   "unique": 315,
+   "working": 296,
+   "duration_sec": 5
+  }
+ ]
+}
