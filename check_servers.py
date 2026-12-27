@@ -2,8 +2,8 @@
 """Проверка VPN-серверов из подписок.
 
 Режимы (CHECK_MODE):
-- all: без TCP и без xray — убирает дубли и сохраняет все уникальные ссылки.
-- tcp: скачивает подписки, убирает дубли, делает TCP-пинг и сохраняет живые.
+- all: без дедупликации, без TCP и без xray — записывает все ссылки из подписок.
+- tcp: убирает дубли, делает TCP-пинг и сохраняет живые.
 """
 import asyncio
 import base64
@@ -26,7 +26,7 @@ SUBS = [
     ("dangerden white", "https://raw.githubusercontent.com/dangerden41k/vpn-checker/main/white"),
 ]
 
-# all = без TCP/xray (все уникальные ссылки); tcp = только TCP-пинг
+# all = без удаления дублей, без TCP/xray; tcp = дедупликация + TCP-пинг
 MODE = os.environ.get("CHECK_MODE", "all").lower()
 if MODE not in ("all", "tcp"):
     MODE = "all"
@@ -73,7 +73,7 @@ def fetch_sub(url):
 
 
 def parse_identity(link):
-    """Возвращает словарь с полями ссылки и ключом дедупликации."""
+    """Возвращает словарь с полями ссылки и ключом дедупликации (для режима tcp)."""
     raw = link.strip()
     proto = raw.split("://", 1)[0].lower() if "://" in raw else "unknown"
     name = ""
@@ -159,8 +159,8 @@ async def tcp_filter(servers):
 
 MSK = timezone(timedelta(hours=3))
 MODE_NAMES = {
-    "all": "Все уникальные (без TCP и xray)",
-    "tcp": "TCP-пинг",
+    "all": "Все ссылки без фильтра (без дублей, TCP и xray)",
+    "tcp": "TCP-пинг (с удалением дублей)",
 }
 STATUS_NAMES = {
     "success": "✅ Успешно",
@@ -243,7 +243,7 @@ def write_reports(run, prev):
             "|---|---|",
             f"| Ссылок во всех подписках | {t['links']} |",
             f"| Дубли (убраны) | {t['dups']} |",
-            f"| Уникальных серверов | {t['unique']} |",
+            f"| В списке после дедупликации | {t['unique']} |",
         ]
         if run["mode"] == "tcp":
             lines.append(f"| Прошли TCP-пинг | {t['tcp_ok']} ({pct(t['tcp_ok'], t['unique'])}) |")
@@ -252,7 +252,7 @@ def write_reports(run, prev):
         "",
         "## Подписки",
         "",
-        "| # | Подписка | Статус | Ссылок | Дублей | Уникальных | TCP | В vpn.json |",
+        "| # | Подписка | Статус | Ссылок | Дублей | В списке | TCP | В vpn.json |",
         "|---|---|---|---|---|---|---|---|",
     ]
     for i, s in enumerate(run["subs"], 1):
@@ -261,7 +261,10 @@ def write_reports(run, prev):
             f"| {i} | {s['name']} | {status} | {s['links']} | {s['dups']} | "
             f"{s['unique']} | {s['tcp']} | {s['good']} |"
         )
-    lines.append("Дубль засчитывается подписке, которая стоит в списке позже.")
+    if run["mode"] == "tcp":
+        lines.append("Дубль засчитывается подписке, которая стоит в списке позже.")
+    else:
+        lines.append("Режим all: дубликаты не удаляются, записаны все ссылки.")
     if run.get("top"):
         lines += ["", "## Самые быстрые серверы (TCP)", ""]
         lines += [f"- {x['name']} — {x['latency']} мс ({x['sub']})" for x in run["top"]]
@@ -269,7 +272,7 @@ def write_reports(run, prev):
         "",
         "## История запусков",
         "",
-        "| Время | Результат | Режим | Подписок ок | Уникальных | В vpn.json | Длительность |",
+        "| Время | Результат | Режим | Подписок ок | В списке | В vpn.json | Длительность |",
         "|---|---|---|---|---|---|---|",
     ]
     for h in history[:20]:
@@ -286,6 +289,8 @@ def write_reports(run, prev):
 
 def run_check(run):
     servers, seen = [], set()
+    dedup_enabled = MODE == "tcp"
+
     for idx, (name, url) in enumerate(SUBS, 1):
         links, err = fetch_sub(url)
         d = {
@@ -309,15 +314,19 @@ def run_check(run):
         for link in links or []:
             d["links"] += 1
             s = parse_identity(link)
-            if s["key"] in seen:
+            if dedup_enabled and s["key"] in seen:
                 d["dups"] += 1
                 continue
-            seen.add(s["key"])
+            if dedup_enabled:
+                seen.add(s["key"])
             s["sub"] = idx - 1
             s["idx"] = len(servers)
             servers.append(s)
             d["unique"] += 1
-        print(f"подписка «{name}»: ссылок {d['links']}, новых {d['unique']}, ошибка: {err or 'нет'}")
+        print(
+            f"подписка «{name}»: ссылок {d['links']}, "
+            f"дублей {d['dups']}, взято {d['unique']}, ошибка: {err or 'нет'}"
+        )
 
     links_total = sum(d["links"] for d in run["subs"])
     run["totals"] = {
@@ -347,7 +356,7 @@ def run_check(run):
         ]
     else:
         good = servers
-        print(f"режим all: сохраняем {len(good)} уникальных ссылок без TCP/xray")
+        print(f"режим all: записываем все {len(good)} ссылок без удаления дублей и без TCP")
 
     if not good:
         run["status"] = "failed"
@@ -374,7 +383,7 @@ def run_check(run):
         )
     txt = os.path.splitext(OUT)[0] + ".txt"
     with open(txt, "w", encoding="utf-8") as f:
-        f.write("#profile-title: Проверенные серверы\n#profile-update-interval: 1\n")
+        f.write("#profile-title: Все серверы\n#profile-update-interval: 1\n")
         f.write("\n".join(links) + "\n")
 
     run["status"] = "partial" if any(not d["ok"] for d in run["subs"]) else "success"
