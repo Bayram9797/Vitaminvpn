@@ -19,11 +19,11 @@
     "name": "roskompozor (mos.ru)",
     "ok": true,
     "error": null,
-    "links": 64,
+    "links": 2094,
     "dups": 0,
-    "unique": 64,
+    "unique": 2094,
     "tcp": 0,
-    "good": 64
+    "good": 2094
    },
    {
     "name": "SlavaKat gist",
@@ -39,29 +39,39 @@
     "name": "dangerden white",
     "ok": true,
     "error": null,
-    "links": 1,
+    "links": 58,
     "dups": 0,
-    "unique": 1,
+    "unique": 58,
     "tcp": 0,
-    "good": 1
+    "good": 58
    }
   ],
   "skipped": {},
   "parsed": 0,
   "totals": {
-   "links": 371,
-   "parsed": 371,
+   "links": 2458,
+   "parsed": 2458,
    "dups": 0,
-   "unique": 371,
+   "unique": 2458,
    "tcp_ok": 0,
-   "working": 371
+   "working": 2458
   },
   "top": [],
-  "finished": "2026-12-27T14:00:45+00:00",
-  "duration_sec": 2
+  "finished": "2026-12-27T14:08:50+00:00",
+  "duration_sec": 1
  },
- "last_success": "2026-12-27T14:00:45+00:00",
+ "last_success": "2026-12-27T14:08:50+00:00",
  "history": [
+  {
+   "time": "2026-12-27T14:08:50+00:00",
+   "status": "success",
+   "mode": "all",
+   "subs_ok": 4,
+   "subs_total": 4,
+   "unique": 2458,
+   "working": 2458,
+   "duration_sec": 1
+  },
   {
    "time": "2026-12-27T14:00:45+00:00",
    "status": "success",
