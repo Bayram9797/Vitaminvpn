@@ -52,6 +52,7 @@ jobs:
         if: always()
         env:
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_PROJECT_ID: ${{ secrets.GITLAB_PROJECT_ID }}
         run: |
           if [ -f push_to_gitlab.py ]; then
             python push_to_gitlab.py
