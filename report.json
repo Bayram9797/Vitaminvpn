@@ -1,8 +1,10 @@
 {
  "last_run": {
   "mode": "all",
-  "status": "success",
-  "errors": [],
+  "status": "partial",
+  "errors": [
+   "Подписка «v24»: HTTP 503"
+  ],
   "warnings": [],
   "subs": [
    {
@@ -47,31 +49,41 @@
    },
    {
     "name": "v24",
-    "ok": true,
-    "error": null,
-    "links": 58,
+    "ok": false,
+    "error": "HTTP 503",
+    "links": 0,
     "dups": 0,
-    "unique": 58,
+    "unique": 0,
     "tcp": 0,
-    "good": 58
+    "good": 0
    }
   ],
   "skipped": {},
   "parsed": 0,
   "totals": {
-   "links": 405,
-   "parsed": 405,
+   "links": 347,
+   "parsed": 347,
    "dups": 0,
-   "unique": 405,
+   "unique": 347,
    "tcp_ok": 0,
-   "working": 405
+   "working": 347
   },
   "top": [],
-  "finished": "2026-12-27T14:22:40+00:00",
-  "duration_sec": 6
+  "finished": "2026-12-27T15:00:52+00:00",
+  "duration_sec": 7
  },
- "last_success": "2026-12-27T14:22:40+00:00",
+ "last_success": "2026-12-27T15:00:52+00:00",
  "history": [
+  {
+   "time": "2026-12-27T15:00:52+00:00",
+   "status": "partial",
+   "mode": "all",
+   "subs_ok": 4,
+   "subs_total": 5,
+   "unique": 347,
+   "working": 347,
+   "duration_sec": 7
+  },
   {
    "time": "2026-12-27T14:22:40+00:00",
    "status": "success",
