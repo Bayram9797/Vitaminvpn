@@ -21,7 +21,7 @@ import requests
 # Только ОБЩЕДОСТУПНЫЕ подписки: проект открытый, всё здесь видно всем. (название, ссылка)
 SUBS = [
     ("vlessfo", "https://sub.vlessfo.ru/vlessforu/working_configs.txt"),
-    ("roskompozor (mos.ru)", "https://hub.mos.ru/rkp/subs/-/raw/main/wl"),
+    ("roskompozor (mos.ru)", "https://hub.mos.ru/rkp/subs/-/raw/main/all"),
     ("SlavaKat gist", "https://gist.githubusercontent.com/SlavaKat/2d75a18830db8315ee79d58f5ee62e30/raw/"),
     ("dangerden white", "https://raw.githubusercontent.com/dangerden41k/vpn-checker/main/white"),
 ]
@@ -45,6 +45,96 @@ def b64d(s):
     return base64.b64decode(s).decode("utf-8", "ignore")
 
 
+def _xray_json_to_links(text):
+    """Раскладывает JSON-массив конфигов Xray/Sing-box-подобных outbounds в vless:// ссылки."""
+    try:
+        data = json.loads(text)
+    except Exception:
+        return None
+    if not isinstance(data, list):
+        return None
+
+    links = []
+    for cfg in data:
+        if not isinstance(cfg, dict):
+            continue
+        remark = str(cfg.get("remarks") or "").strip()
+        for ob in cfg.get("outbounds") or []:
+            if not isinstance(ob, dict) or ob.get("protocol") != "vless":
+                continue
+            vnext = (ob.get("settings") or {}).get("vnext") or []
+            if not vnext:
+                continue
+            srv = vnext[0]
+            host = srv.get("address")
+            port = srv.get("port")
+            users = srv.get("users") or []
+            if not host or not port or not users:
+                continue
+            u = users[0]
+            uid = u.get("id")
+            if not uid:
+                continue
+
+            st = ob.get("streamSettings") or {}
+            net = st.get("network") or "tcp"
+            sec = st.get("security") or "none"
+            params = {
+                "encryption": u.get("encryption") or "none",
+                "type": net,
+                "security": sec,
+            }
+            if u.get("flow"):
+                params["flow"] = u["flow"]
+
+            if sec == "reality":
+                rs = st.get("realitySettings") or {}
+                for src_key, dst_key in (
+                    ("serverName", "sni"),
+                    ("fingerprint", "fp"),
+                    ("publicKey", "pbk"),
+                    ("shortId", "sid"),
+                    ("spiderX", "spx"),
+                ):
+                    if rs.get(src_key):
+                        params[dst_key] = rs[src_key]
+            elif sec == "tls":
+                ts = st.get("tlsSettings") or {}
+                if ts.get("serverName"):
+                    params["sni"] = ts["serverName"]
+                if ts.get("fingerprint"):
+                    params["fp"] = ts["fingerprint"]
+                if ts.get("alpn"):
+                    params["alpn"] = ",".join(ts["alpn"])
+                if ts.get("allowInsecure"):
+                    params["allowInsecure"] = "1"
+
+            if net == "ws":
+                ws = st.get("wsSettings") or {}
+                params["path"] = ws.get("path") or "/"
+                host_hdr = (ws.get("headers") or {}).get("Host")
+                if host_hdr:
+                    params["host"] = host_hdr
+            elif net == "grpc":
+                gs = st.get("grpcSettings") or {}
+                if gs.get("serviceName"):
+                    params["serviceName"] = gs["serviceName"]
+            elif net in ("xhttp", "splithttp"):
+                xs = st.get("xhttpSettings") or {}
+                params["path"] = xs.get("path") or "/"
+                if xs.get("host"):
+                    params["host"] = xs["host"]
+                if xs.get("mode"):
+                    params["mode"] = xs["mode"]
+
+            query = up.urlencode(params)
+            tag = str(ob.get("tag") or "").strip()
+            frag = remark if (remark and tag == "proxy") else (f"{remark} {tag}".strip() if remark and tag else (remark or tag))
+            links.append(f"vless://{uid}@{host}:{port}?{query}#{up.quote(frag, safe='')}")
+
+    return links
+
+
 def fetch_sub(url):
     """Возвращает (список ссылок или None, текст ошибки или None)."""
     try:
@@ -59,6 +149,11 @@ def fetch_sub(url):
         return None, "не удалось подключиться (сайт недоступен или блокирует сервер)"
     except Exception as e:
         return None, type(e).__name__
+
+    json_links = _xray_json_to_links(text)
+    if json_links is not None:
+        return json_links, None
+
     if "://" not in text:
         try:
             text = b64d(text)
