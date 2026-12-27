@@ -5,6 +5,9 @@ on:
   schedule:
     - cron: "0 */3 * * *"
 
+permissions:
+  contents: write
+
 concurrency:
   group: vpn-check-sync
   cancel-in-progress: false
@@ -17,6 +20,8 @@ jobs:
       CHECK_MODE: "tcp"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - uses: actions/setup-python@v5
         with:
@@ -38,6 +43,21 @@ jobs:
           GITLAB_PROJECT_ID: ${{ vars.GITLAB_PROJECT_ID }}
           GITLAB_BRANCH: ${{ vars.GITLAB_BRANCH }}
         run: python push_to_gitlab.py
+
+      - name: Commit and push results to GitHub
+        run: |
+          git config user.name "vpn-checker-bot"
+          git config user.email "vpn-checker-bot@users.noreply.github.com"
+          for f in vpn.json vpn.txt report.md report.json; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          if ! git diff --cached --quiet; then
+            git commit -q -m "Update vpn results [skip ci]"
+            git pull --rebase --autostash origin HEAD || true
+            git push -q origin HEAD
+          else
+            echo "Изменений для GitHub нет."
+          fi
 
       - name: Propagate checker exit code
         run: exit ${{ steps.checker.outputs.rc }}
