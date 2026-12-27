@@ -39,6 +39,10 @@ OUT = os.environ.get("OUT_FILE", "vpn.json")
 TCP_TIMEOUT = float(os.environ.get("TCP_TIMEOUT", "2.5"))
 TCP_CONCURRENCY = int(os.environ.get("TCP_CONCURRENCY", "500"))
 
+MAX_RETRIES = 3
+RETRY_STATUSES = {429, 500, 502, 503, 504}
+RETRY_DELAYS = (3, 7, 15)
+
 
 def b64d(s):
     s = s.strip().replace("-", "+").replace("_", "/")
@@ -130,42 +134,90 @@ def _xray_json_to_links(text):
 
             query = up.urlencode(params)
             tag = str(ob.get("tag") or "").strip()
-            frag = remark if (remark and tag == "proxy") else (f"{remark} {tag}".strip() if remark and tag else (remark or tag))
+            frag = (
+                remark
+                if (remark and tag == "proxy")
+                else (f"{remark} {tag}".strip() if remark and tag else (remark or tag))
+            )
             links.append(f"vless://{uid}@{host}:{port}?{query}#{up.quote(frag, safe='')}")
 
     return links
 
 
-def fetch_sub(url):
-    """Возвращает (список ссылок или None, текст ошибки или None)."""
+def _parse_retry_after(resp):
+    if resp is None:
+        return None
+    val = resp.headers.get("Retry-After")
+    if not val:
+        return None
     try:
-        r = requests.get(url, timeout=30, headers={"User-Agent": "v2rayN/6.0"})
-        r.raise_for_status()
-        text = r.text.strip()
-    except requests.Timeout:
-        return None, "таймаут (30 с)"
-    except requests.HTTPError as e:
-        return None, f"HTTP {e.response.status_code}"
-    except requests.ConnectionError:
-        return None, "не удалось подключиться (сайт недоступен или блокирует сервер)"
-    except Exception as e:
-        return None, type(e).__name__
+        sec = float(val.strip())
+        return max(1.0, min(sec, 30.0))
+    except ValueError:
+        return None
 
+
+def _extract_links(text):
     json_links = _xray_json_to_links(text)
     if json_links is not None:
-        return json_links, None
+        return json_links
 
     if "://" not in text:
         try:
             text = b64d(text)
         except Exception:
             pass
-    links = [
+    return [
         line.strip()
         for line in text.splitlines()
         if "://" in line and not line.lstrip().startswith("#")
     ]
-    return links, None
+
+
+def fetch_sub(url, name=""):
+    """Возвращает (список ссылок или None, текст ошибки или None)."""
+    headers = {"User-Agent": "v2rayN/6.0", "Accept": "*/*"}
+    last_err = "неизвестная ошибка"
+
+    for attempt in range(1, MAX_RETRIES + 1):
+        retry_after = None
+        try:
+            r = requests.get(url, timeout=30, headers=headers)
+            status = r.status_code
+            if status in RETRY_STATUSES:
+                retry_after = _parse_retry_after(r)
+                last_err = f"HTTP {status}"
+            else:
+                r.raise_for_status()
+                text = r.text.strip()
+                if not text:
+                    last_err = "пустой ответ"
+                else:
+                    return _extract_links(text), None
+        except requests.Timeout:
+            last_err = "таймаут (30 с)"
+        except requests.HTTPError as e:
+            code = e.response.status_code if e.response is not None else None
+            if code in RETRY_STATUSES:
+                retry_after = _parse_retry_after(e.response)
+                last_err = f"HTTP {code}"
+            else:
+                return None, f"HTTP {code}" if code else "HTTP ошибка"
+        except requests.ConnectionError:
+            last_err = "не удалось подключиться (сайт недоступен или блокирует сервер)"
+        except Exception as e:
+            return None, type(e).__name__
+
+        if attempt < MAX_RETRIES:
+            delay = (
+                retry_after
+                if retry_after is not None
+                else RETRY_DELAYS[min(attempt - 1, len(RETRY_DELAYS) - 1)]
+            )
+            print(f"повтор {name or url}: попытка {attempt}/{MAX_RETRIES} вернула {last_err}, ждём {delay} с")
+            time.sleep(delay)
+
+    return None, f"{last_err} (после {MAX_RETRIES} попыток)"
 
 
 def parse_identity(link):
@@ -235,16 +287,22 @@ async def _tcp_ok(host, port, sem):
             _, w = await asyncio.wait_for(asyncio.open_connection(host, port), TCP_TIMEOUT)
             ms = int((time.perf_counter() - t) * 1000)
             w.close()
+            try:
+                await w.wait_closed()
+            except Exception:
+                pass
             return max(ms, 1)
         except Exception:
             return None
 
 
 async def tcp_filter(servers):
-    asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(200))
-    sem = asyncio.Semaphore(TCP_CONCURRENCY)
-    targets = [s for s in servers if s["host"] and s["port"]]
-    res = await asyncio.gather(*(_tcp_ok(s["host"], s["port"], sem) for s in targets))
+    loop = asyncio.get_running_loop()
+    with ThreadPoolExecutor(max_workers=200) as executor:
+        loop.set_default_executor(executor)
+        sem = asyncio.Semaphore(TCP_CONCURRENCY)
+        targets = [s for s in servers if s["host"] and s["port"]]
+        res = await asyncio.gather(*(_tcp_ok(s["host"], s["port"], sem) for s in targets))
     alive_ids = set()
     for s, ms in zip(targets, res):
         if ms is not None:
@@ -278,7 +336,10 @@ def fmt_dur(sec):
 def fmt_time(iso):
     if not iso:
         return "ещё не было"
-    return datetime.fromisoformat(iso).astimezone(MSK).strftime("%d.%m.%Y %H:%M МСК")
+    try:
+        return datetime.fromisoformat(iso).astimezone(MSK).strftime("%d.%m.%Y %H:%M МСК")
+    except Exception:
+        return str(iso)
 
 
 def load_prev():
@@ -290,14 +351,15 @@ def load_prev():
 
 
 def write_reports(run, prev):
+    t = run.get("totals") or {}
     summary = {
         "time": run["finished"],
         "status": run["status"],
         "mode": run["mode"],
         "subs_ok": sum(1 for s in run["subs"] if s["ok"]),
         "subs_total": len(run["subs"]),
-        "unique": run["totals"].get("unique", 0),
-        "working": run["totals"].get("working", 0),
+        "unique": t.get("unique", 0),
+        "working": t.get("working", 0),
         "duration_sec": run["duration_sec"],
     }
     history = ([summary] + prev.get("history", []))[:HISTORY]
@@ -311,7 +373,6 @@ def write_reports(run, prev):
             indent=1,
         )
 
-    t = run["totals"]
     lines = [
         "# Статус проверки VPN-серверов",
         "",
@@ -337,13 +398,13 @@ def write_reports(run, prev):
             "",
             "| Показатель | Значение |",
             "|---|---|",
-            f"| Ссылок во всех подписках | {t['links']} |",
-            f"| Дубли (убраны) | {t['dups']} |",
-            f"| В списке после дедупликации | {t['unique']} |",
+            f"| Ссылок во всех подписках | {t.get('links', 0)} |",
+            f"| Дубли (убраны) | {t.get('dups', 0)} |",
+            f"| В списке после дедупликации | {t.get('unique', 0)} |",
         ]
         if run["mode"] == "tcp":
-            lines.append(f"| Прошли TCP-пинг | {t['tcp_ok']} ({pct(t['tcp_ok'], t['unique'])}) |")
-        lines.append(f"| **Записано в vpn.json** | **{t['working']}** |")
+            lines.append(f"| Прошли TCP-пинг | {t.get('tcp_ok', 0)} ({pct(t.get('tcp_ok', 0), t.get('unique', 0))}) |")
+        lines.append(f"| **Записано в vpn.json** | **{t.get('working', 0)}** |")
     lines += [
         "",
         "## Подписки",
@@ -388,10 +449,10 @@ def run_check(run):
     dedup_enabled = MODE == "tcp"
 
     for idx, (name, url) in enumerate(SUBS, 1):
-        links, err = fetch_sub(url)
+        links, err = fetch_sub(url, name=name)
         d = {
             "name": name,
-            "ok": links is not None,
+            "ok": links is not None and len(links) > 0,
             "error": err,
             "links": 0,
             "dups": 0,
@@ -421,7 +482,7 @@ def run_check(run):
             d["unique"] += 1
         print(
             f"подписка «{name}»: ссылок {d['links']}, "
-            f"дублей {d['dups']}, взято {d['unique']}, ошибка: {err or 'нет'}"
+            f"дублей {d['dups']}, взято {d['unique']}, ошибка: {d['error'] or 'нет'}"
         )
 
     links_total = sum(d["links"] for d in run["subs"])
