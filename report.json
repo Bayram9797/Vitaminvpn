@@ -1,41 +1,39 @@
 {
  "last_run": {
-  "mode": "full",
-  "status": "failed",
-  "errors": [
-   "Режим full, но xray не установлен на раннере"
-  ],
+  "mode": "all",
+  "status": "success",
+  "errors": [],
   "warnings": [],
   "subs": [
    {
     "name": "vlessfo",
     "ok": true,
     "error": null,
-    "links": 324,
+    "links": 255,
     "dups": 0,
-    "unique": 291,
-    "tcp": 283,
-    "good": 0
+    "unique": 255,
+    "tcp": 0,
+    "good": 255
    },
    {
     "name": "roskompozor (mos.ru)",
     "ok": true,
     "error": null,
-    "links": 2352,
-    "dups": 196,
-    "unique": 1826,
-    "tcp": 1807,
-    "good": 0
+    "links": 2044,
+    "dups": 193,
+    "unique": 1851,
+    "tcp": 0,
+    "good": 1851
    },
    {
     "name": "SlavaKat gist",
     "ok": true,
     "error": null,
     "links": 51,
-    "dups": 39,
-    "unique": 5,
-    "tcp": 4,
-    "good": 0
+    "dups": 45,
+    "unique": 6,
+    "tcp": 0,
+    "good": 6
    },
    {
     "name": "dangerden white",
@@ -43,34 +41,37 @@
     "error": null,
     "links": 1,
     "dups": 0,
-    "unique": 0,
+    "unique": 1,
     "tcp": 0,
-    "good": 0
+    "good": 1
    }
   ],
-  "skipped": {
-   "hysteria2": 69,
-   "hy2": 5,
-   "anytls": 1,
-   "happ": 1,
-   "vmess": 294,
-   "[{\"api\":{\"services\":": 1
-  },
-  "parsed": 2357,
+  "skipped": {},
+  "parsed": 0,
   "totals": {
-   "links": 2728,
-   "parsed": 2357,
-   "dups": 235,
-   "unique": 2122,
-   "tcp_ok": 2094,
-   "working": 0
+   "links": 2351,
+   "parsed": 2113,
+   "dups": 238,
+   "unique": 2113,
+   "tcp_ok": 0,
+   "working": 2113
   },
   "top": [],
-  "finished": "2026-12-27T12:27:56+00:00",
-  "duration_sec": 5
+  "finished": "2026-12-27T13:46:59+00:00",
+  "duration_sec": 2
  },
- "last_success": "2026-12-27T12:20:39+00:00",
+ "last_success": "2026-12-27T13:46:59+00:00",
  "history": [
+  {
+   "time": "2026-12-27T13:46:59+00:00",
+   "status": "success",
+   "mode": "all",
+   "subs_ok": 4,
+   "subs_total": 4,
+   "unique": 2113,
+   "working": 2113,
+   "duration_sec": 2
+  },
   {
    "time": "2026-12-27T12:27:56+00:00",
    "status": "failed",
