@@ -12,16 +12,15 @@ import asyncio
 import base64
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
 import sys
-import statistics
 import tempfile
 import time
 import traceback
 import urllib.parse as up
-from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
@@ -47,11 +46,50 @@ BASE_PORT = 21000
 TEST_URL = os.environ.get("TEST_URL", "http://cp.cloudflare.com/generate_204")
 HTTP_TIMEOUT = float(os.environ.get("HTTP_TIMEOUT", "8"))
 
+HTML_MARKERS = (
+    "<!doctype",
+    "<html",
+    "<head",
+    "<body",
+    "<script",
+    "<style",
+    "<iframe",
+    "</html>",
+    "</body>",
+    "</p>",
+    "</div>",
+    "ym(",
+    "gtag(",
+)
+SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]{1,20}://")
+
 
 def b64d(s):
     s = s.strip().replace("-", "+").replace("_", "/")
     s += "=" * (-len(s) % 4)
     return base64.b64decode(s).decode("utf-8", "ignore")
+
+
+def looks_like_html_page(text, content_type=""):
+    """Возвращает True, если вместо подписки приехала веб-страница или заглушка."""
+    body = (text or "").strip()
+    if not body:
+        return False
+    ct = (content_type or "").lower()
+    lower = body.lower()
+    has_marker = ("text/html" in ct) or any(m in lower for m in HTML_MARKERS)
+    if not has_marker:
+        return False
+
+    # Страховка: если внутри всё же есть строки с конфигами (включая кастомные схемы),
+    # не считаем ответ чистой HTML-страницей.
+    for line in body.splitlines():
+        item = line.strip()
+        if not item or item.startswith(("<", "#")):
+            continue
+        if SCHEME_RE.match(item) and not item.lower().startswith(("http://", "https://")):
+            return False
+    return True
 
 
 # ---------- подписки ----------
@@ -61,6 +99,7 @@ def fetch_sub(url):
         r = requests.get(url, timeout=30, headers={"User-Agent": "v2rayN/6.0"})
         r.raise_for_status()
         text = r.text.strip()
+        content_type = r.headers.get("Content-Type", "")
     except requests.Timeout:
         return None, "таймаут (30 с)"
     except requests.HTTPError as e:
@@ -69,13 +108,28 @@ def fetch_sub(url):
         return None, "не удалось подключиться (сайт недоступен или блокирует сервер)"
     except Exception as e:
         return None, type(e).__name__
-    if "://" not in text:  # вся подписка в base64
+
+    if not text:
+        return None, "пустой ответ"
+
+    # Сначала пробуем декодировать base64 целиком, если это не явный HTML
+    candidate = text
+    if "://" not in text and not text.lstrip().lower().startswith(("<!doctype", "<html")):
         try:
-            text = b64d(text)
+            decoded = b64d(text).strip()
+            if decoded:
+                candidate = decoded
         except Exception:
             pass
-    links = [l.strip() for l in text.splitlines()
-             if "://" in l and not l.lstrip().startswith("#")]
+
+    if looks_like_html_page(candidate, content_type=content_type):
+        return None, "HTML вместо подписки (сайт/заглушка)"
+
+    links = [
+        l.strip()
+        for l in candidate.splitlines()
+        if "://" in l and not l.lstrip().startswith("#")
+    ]
     return links, None
 
 
@@ -147,33 +201,52 @@ def parse_link(link):
                 user = {"id": secret, "encryption": p.get("encryption", "none")}
                 if p.get("flow"):
                     user["flow"] = p["flow"]
-                out = {"protocol": "vless",
-                       "settings": {"vnext": [{"address": host, "port": port, "users": [user]}]},
-                       "streamSettings": st}
+                out = {
+                    "protocol": "vless",
+                    "settings": {"vnext": [{"address": host, "port": port, "users": [user]}]},
+                    "streamSettings": st,
+                }
             else:
                 st = make_stream(p, default_sec="tls")
                 if st is None:
                     return None
-                out = {"protocol": "trojan",
-                       "settings": {"servers": [{"address": host, "port": port, "password": secret}]},
-                       "streamSettings": st}
+                out = {
+                    "protocol": "trojan",
+                    "settings": {"servers": [{"address": host, "port": port, "password": secret}]},
+                    "streamSettings": st,
+                }
         elif proto == "vmess":
             d = json.loads(b64d(link[8:]))
             host, port = d["add"], int(d["port"])
             secret, name = d["id"], d.get("ps", "")
-            p = {"type": d.get("net", "tcp"),
-                 "security": "tls" if d.get("tls") == "tls" else "none",
-                 "sni": d.get("sni", ""), "host": d.get("host", ""),
-                 "path": d.get("path", ""), "alpn": d.get("alpn", ""),
-                 "fp": d.get("fp", ""), "serviceName": d.get("path", "")}
+            p = {
+                "type": d.get("net", "tcp"),
+                "security": "tls" if d.get("tls") == "tls" else "none",
+                "sni": d.get("sni", ""),
+                "host": d.get("host", ""),
+                "path": d.get("path", ""),
+                "alpn": d.get("alpn", ""),
+                "fp": d.get("fp", ""),
+                "serviceName": d.get("path", ""),
+            }
             st = make_stream(p)
             if st is None:
                 return None
-            out = {"protocol": "vmess",
-                   "settings": {"vnext": [{"address": host, "port": port, "users": [
-                       {"id": secret, "alterId": int(d.get("aid") or 0),
-                        "security": d.get("scy") or "auto"}]}]},
-                   "streamSettings": st}
+            out = {
+                "protocol": "vmess",
+                "settings": {
+                    "vnext": [{
+                        "address": host,
+                        "port": port,
+                        "users": [{
+                            "id": secret,
+                            "alterId": int(d.get("aid") or 0),
+                            "security": d.get("scy") or "auto",
+                        }],
+                    }]
+                },
+                "streamSettings": st,
+            }
         elif proto == "ss":
             if "plugin=" in link:
                 return None
@@ -190,15 +263,23 @@ def parse_link(link):
             method, secret = userinfo.split(":", 1)
             host, port = hostport.rsplit(":", 1)
             host, port = host.strip("[]"), int(port)
-            out = {"protocol": "shadowsocks",
-                   "settings": {"servers": [{"address": host, "port": port,
-                                             "method": method, "password": secret}]}}
+            out = {
+                "protocol": "shadowsocks",
+                "settings": {"servers": [{"address": host, "port": port, "method": method, "password": secret}]},
+            }
         else:
             return None
         if not host or not port:
             return None
-        return {"proto": proto, "host": host, "port": int(port), "name": name,
-                "key": (proto, host, int(port), secret), "out": out, "link": link}
+        return {
+            "proto": proto,
+            "host": host,
+            "port": int(port),
+            "name": name,
+            "key": (proto, host, int(port), secret),
+            "out": out,
+            "link": link,
+        }
     except Exception:
         return None
 
@@ -232,7 +313,7 @@ async def tcp_filter(servers):
 def probe(port):
     px = {"http": f"socks5h://127.0.0.1:{port}", "https": f"socks5h://127.0.0.1:{port}"}
     best = None
-    for _ in range(2):  # первый запрос = рукопожатие, второй = реальная задержка
+    for _ in range(2):
         try:
             t = time.perf_counter()
             r = requests.get(TEST_URL, proxies=px, timeout=HTTP_TIMEOUT, allow_redirects=False)
@@ -248,21 +329,23 @@ def probe(port):
 def test_batch(batch, wd):
     if not batch:
         return []
-    cfg = {"log": {"loglevel": "none"}, "inbounds": [], "outbounds": [],
-           "routing": {"rules": []}}
+    cfg = {"log": {"loglevel": "none"}, "inbounds": [], "outbounds": [], "routing": {"rules": []}}
     for i, s in enumerate(batch):
-        cfg["inbounds"].append({"tag": f"in{i}", "listen": "127.0.0.1", "port": BASE_PORT + i,
-                                "protocol": "socks", "settings": {"udp": False}})
+        cfg["inbounds"].append({
+            "tag": f"in{i}",
+            "listen": "127.0.0.1",
+            "port": BASE_PORT + i,
+            "protocol": "socks",
+            "settings": {"udp": False},
+        })
         cfg["outbounds"].append({**s["out"], "tag": f"out{i}"})
-        cfg["routing"]["rules"].append({"type": "field", "inboundTag": [f"in{i}"],
-                                        "outboundTag": f"out{i}"})
+        cfg["routing"]["rules"].append({"type": "field", "inboundTag": [f"in{i}"], "outboundTag": f"out{i}"})
     path = os.path.join(wd, "cfg.json")
     with open(path, "w") as f:
         json.dump(cfg, f)
-    proc = subprocess.Popen(["xray", "run", "-c", path],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    proc = subprocess.Popen(["xray", "run", "-c", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
-        for _ in range(40):  # ждём запуска xray
+        for _ in range(40):
             if proc.poll() is not None:
                 break
             try:
@@ -270,7 +353,7 @@ def test_batch(batch, wd):
                 break
             except OSError:
                 time.sleep(0.2)
-        if proc.poll() is not None:  # битый конфиг в пачке -> делим пополам
+        if proc.poll() is not None:
             if len(batch) == 1:
                 return []
             mid = len(batch) // 2
@@ -288,8 +371,11 @@ def test_batch(batch, wd):
 
 MSK = timezone(timedelta(hours=3))
 MODE_NAMES = {"tcp": "TCP-пинг", "full": "TCP + реальная проверка через xray"}
-STATUS_NAMES = {"success": "✅ Успешно", "partial": "⚠️ Частично (часть подписок не скачалась)",
-                "failed": "❌ Ошибка (vpn.json не изменён)"}
+STATUS_NAMES = {
+    "success": "✅ Успешно",
+    "partial": "⚠️ Частично (часть подписок не скачалась)",
+    "failed": "❌ Ошибка (vpn.json не изменён)",
+}
 STATUS_SHORT = {"success": "✅", "partial": "⚠️", "failed": "❌"}
 
 
@@ -318,61 +404,98 @@ def load_prev():
 
 # ---------- отчёт для владельца ----------
 def write_reports(run, prev):
-    summary = {"time": run["finished"], "status": run["status"], "mode": run["mode"],
-               "subs_ok": sum(1 for s in run["subs"] if s["ok"]), "subs_total": len(run["subs"]),
-               "unique": run["totals"].get("unique", 0), "working": run["totals"].get("working", 0),
-               "duration_sec": run["duration_sec"]}
+    summary = {
+        "time": run["finished"],
+        "status": run["status"],
+        "mode": run["mode"],
+        "subs_ok": sum(1 for s in run["subs"] if s["ok"]),
+        "subs_total": len(run["subs"]),
+        "unique": run["totals"].get("unique", 0),
+        "working": run["totals"].get("working", 0),
+        "duration_sec": run["duration_sec"],
+    }
     history = ([summary] + prev.get("history", []))[:HISTORY]
     last_success = run["finished"] if run["status"] in ("success", "partial") else prev.get("last_success")
 
     with open(REPORT_JSON, "w", encoding="utf-8") as f:
-        json.dump({"last_run": run, "last_success": last_success, "history": history},
-                  f, ensure_ascii=False, indent=1)
+        json.dump(
+            {"last_run": run, "last_success": last_success, "history": history},
+            f,
+            ensure_ascii=False,
+            indent=1,
+        )
 
     t = run["totals"]
-    L = ["# Статус проверки VPN-серверов", "",
-         "| | |", "|---|---|",
-         f"| Последний запуск | {fmt_time(run['finished'])} |",
-         f"| Результат | {STATUS_NAMES[run['status']]} |",
-         f"| Последнее успешное обновление vpn.json | {fmt_time(last_success)} |",
-         f"| Режим проверки | {MODE_NAMES.get(run['mode'], run['mode'])} |",
-         f"| Длительность | {fmt_dur(run['duration_sec'])} |", "",
-         "## Ошибки и предупреждения", ""]
+    L = [
+        "# Статус проверки VPN-серверов",
+        "",
+        "| | |",
+        "|---|---|",
+        f"| Последний запуск | {fmt_time(run['finished'])} |",
+        f"| Результат | {STATUS_NAMES[run['status']]} |",
+        f"| Последнее успешное обновление vpn.json | {fmt_time(last_success)} |",
+        f"| Режим проверки | {MODE_NAMES.get(run['mode'], run['mode'])} |",
+        f"| Длительность | {fmt_dur(run['duration_sec'])} |",
+        "",
+        "## Ошибки и предупреждения",
+        "",
+    ]
     if run["errors"] or run["warnings"]:
         L += [f"- ❌ {e}" for e in run["errors"]] + [f"- ⚠️ {w}" for w in run["warnings"]]
     else:
         L.append("Нет, всё прошло без ошибок.")
     if t:
-        L += ["", "## Итоги запуска", "", "| Показатель | Значение |", "|---|---|",
-              f"| Ссылок во всех подписках | {t['links']} |",
-              f"| Не поддерживаются / не разобраны | {t['links'] - t['parsed']} |",
-              f"| Дубли (убраны) | {t['dups']} |",
-              f"| Уникальных серверов | {t['unique']} |",
-              f"| Прошли TCP-пинг | {t['tcp_ok']} ({pct(t['tcp_ok'], t['unique'])}) |"]
+        L += [
+            "",
+            "## Итоги запуска",
+            "",
+            "| Показатель | Значение |",
+            "|---|---|",
+            f"| Ссылок во всех подписках | {t['links']} |",
+            f"| Не поддерживаются / не разобраны | {t['links'] - t['parsed']} |",
+            f"| Дубли (убраны) | {t['dups']} |",
+            f"| Уникальных серверов | {t['unique']} |",
+            f"| Прошли TCP-пинг | {t['tcp_ok']} ({pct(t['tcp_ok'], t['unique'])}) |",
+        ]
         if run["mode"] == "full":
             L.append(f"| Прошли проверку через xray | {t['working']} ({pct(t['working'], t['tcp_ok'])} от TCP) |")
         L.append(f"| **Записано в vpn.json** | **{t['working']}** |")
-    L += ["", "## Подписки", "",
-          "| # | Подписка | Статус | Ссылок | Дублей | Уникальных | TCP | В vpn.json |",
-          "|---|---|---|---|---|---|---|---|"]
+    L += [
+        "",
+        "## Подписки",
+        "",
+        "| # | Подписка | Статус | Ссылок | Дублей | Уникальных | TCP | В vpn.json |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
     for i, s in enumerate(run["subs"], 1):
         status = "✅" if s["ok"] else f"❌ {s['error']}"
-        L.append(f"| {i} | {s['name']} | {status} | {s['links']} | {s['dups']} | "
-                 f"{s['unique']} | {s['tcp']} | {s['good']} |")
+        L.append(
+            f"| {i} | {s['name']} | {status} | {s['links']} | {s['dups']} | "
+            f"{s['unique']} | {s['tcp']} | {s['good']} |"
+        )
     if run.get("skipped"):
-        L += ["", "Пропущено (формат не поддерживается): " +
-              ", ".join(f"{k}: {v}" for k, v in run["skipped"].items())]
+        L += [
+            "",
+            "Пропущено (формат не поддерживается): "
+            + ", ".join(f"{k}: {v}" for k, v in run["skipped"].items()),
+        ]
     L.append("Дубль засчитывается подписке, которая стоит в списке позже.")
     if run.get("top"):
         L += ["", "## Самые быстрые серверы", ""]
         L += [f"- {x['name']} — {x['latency']} мс ({x['sub']})" for x in run["top"]]
-    L += ["", "## История запусков", "",
-          "| Время | Результат | Режим | Подписок ок | Уникальных | В vpn.json | Длительность |",
-          "|---|---|---|---|---|---|---|"]
+    L += [
+        "",
+        "## История запусков",
+        "",
+        "| Время | Результат | Режим | Подписок ок | Уникальных | В vpn.json | Длительность |",
+        "|---|---|---|---|---|---|---|",
+    ]
     for h in history[:20]:
-        L.append(f"| {fmt_time(h['time'])} | {STATUS_SHORT[h['status']]} | {h['mode']} | "
-                 f"{h['subs_ok']}/{h['subs_total']} | {h['unique']} | {h['working']} | "
-                 f"{fmt_dur(h['duration_sec'])} |")
+        L.append(
+            f"| {fmt_time(h['time'])} | {STATUS_SHORT[h['status']]} | {h['mode']} | "
+            f"{h['subs_ok']}/{h['subs_total']} | {h['unique']} | {h['working']} | "
+            f"{fmt_dur(h['duration_sec'])} |"
+        )
     text = "\n".join(L) + "\n"
     with open(REPORT_MD, "w", encoding="utf-8") as f:
         f.write(text)
@@ -384,8 +507,16 @@ def run_check(run):
     servers, seen = [], set()
     for idx, (name, url) in enumerate(SUBS, 1):
         links, err = fetch_sub(url)
-        d = {"name": name, "ok": links is not None, "error": err, "links": 0, "dups": 0,
-             "unique": 0, "tcp": 0, "good": 0}
+        d = {
+            "name": name,
+            "ok": links is not None,
+            "error": err,
+            "links": 0,
+            "dups": 0,
+            "unique": 0,
+            "tcp": 0,
+            "good": 0,
+        }
         run["subs"].append(d)
         if err:
             run["errors"].append(f"Подписка «{name}»: {err}")
@@ -397,8 +528,9 @@ def run_check(run):
             d["links"] += 1
             s = parse_link(link)
             if not s:
-                run["skipped"][link.split("://", 1)[0].lower()[:20]] = \
+                run["skipped"][link.split("://", 1)[0].lower()[:20]] = (
                     run["skipped"].get(link.split("://", 1)[0].lower()[:20], 0) + 1
+                )
                 continue
             run["parsed"] += 1
             if s["key"] in seen:
@@ -411,9 +543,14 @@ def run_check(run):
         print(f"подписка «{name}»: ссылок {d['links']}, новых {d['unique']}, ошибка: {err or 'нет'}")
 
     links_total = sum(d["links"] for d in run["subs"])
-    run["totals"] = {"links": links_total, "parsed": run["parsed"],
-                     "dups": sum(d["dups"] for d in run["subs"]), "unique": len(servers),
-                     "tcp_ok": 0, "working": 0}
+    run["totals"] = {
+        "links": links_total,
+        "parsed": run["parsed"],
+        "dups": sum(d["dups"] for d in run["subs"]),
+        "unique": len(servers),
+        "tcp_ok": 0,
+        "working": 0,
+    }
     if not servers:
         run["status"] = "failed"
         run["errors"].append("Не получено ни одного сервера из подписок")
@@ -433,7 +570,7 @@ def run_check(run):
         good = []
         with tempfile.TemporaryDirectory() as wd:
             for i in range(0, len(alive), BATCH):
-                good += test_batch(alive[i:i + BATCH], wd)
+                good += test_batch(alive[i : i + BATCH], wd)
                 print(f"проверено {min(i + BATCH, len(alive))}/{len(alive)}, рабочих {len(good)}")
     else:
         good = [{**s, "latency": s["tcp_ms"]} for s in alive]
@@ -446,27 +583,42 @@ def run_check(run):
         run["subs"][s["sub"]]["good"] += 1
     run["totals"]["working"] = len(good)
 
-    ordered = sorted(good, key=lambda s: s["idx"])  # порядок как в подписках
+    ordered = sorted(good, key=lambda s: s["idx"])
     links = [s["link"] for s in ordered]
     with open(OUT, "w", encoding="utf-8") as f:
-        json.dump({"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                   "count": len(links), "servers": links}, f, ensure_ascii=False, indent=1)
+        json.dump(
+            {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "count": len(links), "servers": links},
+            f,
+            ensure_ascii=False,
+            indent=1,
+        )
     txt = os.path.splitext(OUT)[0] + ".txt"
     with open(txt, "w", encoding="utf-8") as f:
         f.write("#profile-title: Проверенные серверы\n#profile-update-interval: 1\n")
         f.write("\n".join(links) + "\n")
 
     top = sorted(good, key=lambda s: s["latency"])[:5]
-    run["top"] = [{"name": s["name"] or s["host"], "latency": s["latency"],
-                   "sub": run["subs"][s["sub"]]["name"]} for s in top]
+    run["top"] = [
+        {"name": s["name"] or s["host"], "latency": s["latency"], "sub": run["subs"][s["sub"]]["name"]}
+        for s in top
+    ]
     run["status"] = "partial" if any(not d["ok"] for d in run["subs"]) else "success"
 
 
 def main():
     prev = load_prev()
     t0 = time.time()
-    run = {"mode": MODE, "status": "failed", "errors": [], "warnings": [], "subs": [],
-           "skipped": {}, "parsed": 0, "totals": {}, "top": []}
+    run = {
+        "mode": MODE,
+        "status": "failed",
+        "errors": [],
+        "warnings": [],
+        "subs": [],
+        "skipped": {},
+        "parsed": 0,
+        "totals": {},
+        "top": [],
+    }
     try:
         run_check(run)
     except Exception as e:
