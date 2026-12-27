@@ -248,7 +248,7 @@ def probe(port):
 def test_batch(batch, wd):
     if not batch:
         return []
-    cfg = {"log": {"loglevel": "none"}, "inbounds": [], "outbounds": [],
+    cfg = {"log": {"loglevel": "warning"}, "inbounds": [], "outbounds": [],
            "routing": {"rules": []}}
     for i, s in enumerate(batch):
         cfg["inbounds"].append({"tag": f"in{i}", "listen": "127.0.0.1", "port": BASE_PORT + i,
@@ -259,8 +259,10 @@ def test_batch(batch, wd):
     path = os.path.join(wd, "cfg.json")
     with open(path, "w") as f:
         json.dump(cfg, f)
+    err_path = os.path.join(wd, "xray.err")
+    err_f = open(err_path, "w")
     proc = subprocess.Popen(["xray", "run", "-c", path],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                            stdout=subprocess.DEVNULL, stderr=err_f)
     try:
         for _ in range(40):  # ждём запуска xray
             if proc.poll() is not None:
@@ -271,6 +273,11 @@ def test_batch(batch, wd):
             except OSError:
                 time.sleep(0.2)
         if proc.poll() is not None:  # битый конфиг в пачке -> делим пополам
+            err_f.flush()
+            with open(err_path, "r", errors="ignore") as rf:
+                err_txt = rf.read().strip()
+            if err_txt:
+                print("xray stderr:", err_txt[:500])
             if len(batch) == 1:
                 return []
             mid = len(batch) // 2
@@ -284,6 +291,7 @@ def test_batch(batch, wd):
             proc.wait(timeout=5)
         except subprocess.TimeoutExpired:
             proc.kill()
+        err_f.close()
 
 
 MSK = timezone(timedelta(hours=3))
