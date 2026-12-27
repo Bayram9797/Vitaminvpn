@@ -6,14 +6,24 @@
   "warnings": [],
   "subs": [
    {
+    "name": "mwoi",
+    "ok": true,
+    "error": null,
+    "links": 10,
+    "dups": 0,
+    "unique": 10,
+    "tcp": 0,
+    "good": 10
+   },
+   {
     "name": "vlessfo",
     "ok": true,
     "error": null,
-    "links": 255,
+    "links": 213,
     "dups": 0,
-    "unique": 255,
+    "unique": 213,
     "tcp": 0,
-    "good": 255
+    "good": 213
    },
    {
     "name": "roskompozor (mos.ru)",
@@ -26,7 +36,7 @@
     "good": 73
    },
    {
-    "name": "SlavaKat gist",
+    "name": "v17",
     "ok": true,
     "error": null,
     "links": 51,
@@ -36,7 +46,7 @@
     "good": 51
    },
    {
-    "name": "dangerden white",
+    "name": "v24",
     "ok": true,
     "error": null,
     "links": 58,
@@ -44,34 +54,34 @@
     "unique": 58,
     "tcp": 0,
     "good": 58
-   },
-   {
-    "name": "cp5",
-    "ok": true,
-    "error": null,
-    "links": 45,
-    "dups": 0,
-    "unique": 45,
-    "tcp": 0,
-    "good": 45
    }
   ],
   "skipped": {},
   "parsed": 0,
   "totals": {
-   "links": 482,
-   "parsed": 482,
+   "links": 405,
+   "parsed": 405,
    "dups": 0,
-   "unique": 482,
+   "unique": 405,
    "tcp_ok": 0,
-   "working": 482
+   "working": 405
   },
   "top": [],
-  "finished": "2026-12-27T14:14:09+00:00",
-  "duration_sec": 2
+  "finished": "2026-12-27T14:22:40+00:00",
+  "duration_sec": 6
  },
- "last_success": "2026-12-27T14:14:09+00:00",
+ "last_success": "2026-12-27T14:22:40+00:00",
  "history": [
+  {
+   "time": "2026-12-27T14:22:40+00:00",
+   "status": "success",
+   "mode": "all",
+   "subs_ok": 5,
+   "subs_total": 5,
+   "unique": 405,
+   "working": 405,
+   "duration_sec": 6
+  },
   {
    "time": "2026-12-27T14:14:09+00:00",
    "status": "success",
