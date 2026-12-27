@@ -19,11 +19,11 @@
     "name": "roskompozor (mos.ru)",
     "ok": true,
     "error": null,
-    "links": 2094,
+    "links": 73,
     "dups": 0,
-    "unique": 2094,
+    "unique": 73,
     "tcp": 0,
-    "good": 2094
+    "good": 73
    },
    {
     "name": "SlavaKat gist",
@@ -44,24 +44,44 @@
     "unique": 58,
     "tcp": 0,
     "good": 58
+   },
+   {
+    "name": "cp5",
+    "ok": true,
+    "error": null,
+    "links": 45,
+    "dups": 0,
+    "unique": 45,
+    "tcp": 0,
+    "good": 45
    }
   ],
   "skipped": {},
   "parsed": 0,
   "totals": {
-   "links": 2458,
-   "parsed": 2458,
+   "links": 482,
+   "parsed": 482,
    "dups": 0,
-   "unique": 2458,
+   "unique": 482,
    "tcp_ok": 0,
-   "working": 2458
+   "working": 482
   },
   "top": [],
-  "finished": "2026-12-27T14:08:50+00:00",
-  "duration_sec": 1
+  "finished": "2026-12-27T14:14:09+00:00",
+  "duration_sec": 2
  },
- "last_success": "2026-12-27T14:08:50+00:00",
+ "last_success": "2026-12-27T14:14:09+00:00",
  "history": [
+  {
+   "time": "2026-12-27T14:14:09+00:00",
+   "status": "success",
+   "mode": "all",
+   "subs_ok": 5,
+   "subs_total": 5,
+   "unique": 482,
+   "working": 482,
+   "duration_sec": 2
+  },
   {
    "time": "2026-12-27T14:08:50+00:00",
    "status": "success",
