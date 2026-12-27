@@ -1,0 +1,43 @@
+name: Check VPN and sync to GitLab
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */3 * * *"
+
+concurrency:
+  group: vpn-check-sync
+  cancel-in-progress: false
+
+jobs:
+  check-and-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CHECK_MODE: "tcp"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -q "requests[socks]"
+
+      - name: Run VPN checker
+        id: checker
+        run: |
+          set +e
+          python check_servers.py
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Push results to GitLab
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_PROJECT_ID: ${{ vars.GITLAB_PROJECT_ID }}
+          GITLAB_BRANCH: ${{ vars.GITLAB_BRANCH }}
+        run: python push_to_gitlab.py
+
+      - name: Propagate checker exit code
+        run: exit ${{ steps.checker.outputs.rc }}
