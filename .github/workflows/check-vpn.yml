@@ -1,6 +1,8 @@
 name: Check VPN and sync to GitLab
 
 on:
+  repository_dispatch:
+    types: [run-check]
   workflow_dispatch:
   schedule:
     - cron: "0 */3 * * *"
