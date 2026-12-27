@@ -20,11 +20,11 @@ import requests
 
 # Только ОБЩЕДОСТУПНЫЕ подписки: проект открытый, всё здесь видно всем. (название, ссылка)
 SUBS = [
+    ("mwoi", "https://mwoi.verymad.net/s/MWsub-5014763624-a13fb673a7c6aee84c96d6da"),
     ("vlessfo", "https://sub.vlessfo.ru/vlessforu/working_configs.txt"),
     ("roskompozor (mos.ru)", "https://hub.mos.ru/rkp/subs/-/raw/main/wl"),
-    ("SlavaKat gist", "https://gist.githubusercontent.com/SlavaKat/2d75a18830db8315ee79d58f5ee62e30/raw/"),
-    ("dangerden white", "https://raw.githubusercontent.com/dangerden41k/vpn-checker/main/white"),
-    ("cp5", "https://warp-gen.cyb-portal.org/CP-005"),
+    ("v17", "https://gist.githubusercontent.com/SlavaKat/2d75a18830db8315ee79d58f5ee62e30/raw/"),
+    ("v24", "https://raw.githubusercontent.com/dangerden41k/vpn-checker/main/white"),
 ]
 
 # all = без удаления дублей, без TCP/xray; tcp = дедупликация + TCP-пинг
