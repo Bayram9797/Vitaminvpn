@@ -67,11 +67,21 @@
    "working": 876
   },
   "top": [],
-  "finished": "2026-12-28T02:01:00+00:00",
-  "duration_sec": 5
+  "finished": "2026-12-28T03:01:05+00:00",
+  "duration_sec": 8
  },
- "last_success": "2026-12-28T02:01:00+00:00",
+ "last_success": "2026-12-28T03:01:05+00:00",
  "history": [
+  {
+   "time": "2026-12-28T03:01:05+00:00",
+   "status": "success",
+   "mode": "all",
+   "subs_ok": 5,
+   "subs_total": 5,
+   "unique": 876,
+   "working": 876,
+   "duration_sec": 8
+  },
   {
    "time": "2026-12-28T02:01:00+00:00",
    "status": "success",
