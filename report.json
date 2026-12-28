@@ -9,31 +9,31 @@
     "name": "mwoi",
     "ok": true,
     "error": null,
-    "links": 11,
+    "links": 10,
     "dups": 0,
-    "unique": 11,
+    "unique": 10,
     "tcp": 0,
-    "good": 11
+    "good": 10
    },
    {
     "name": "vlessfo",
     "ok": true,
     "error": null,
-    "links": 187,
+    "links": 203,
     "dups": 0,
-    "unique": 187,
+    "unique": 203,
     "tcp": 0,
-    "good": 187
+    "good": 203
    },
    {
     "name": "roskompozor (mos.ru)",
     "ok": true,
     "error": null,
-    "links": 26,
+    "links": 17,
     "dups": 0,
-    "unique": 26,
+    "unique": 17,
     "tcp": 0,
-    "good": 26
+    "good": 17
    },
    {
     "name": "v17",
@@ -49,29 +49,39 @@
     "name": "v24",
     "ok": true,
     "error": null,
-    "links": 90,
+    "links": 92,
     "dups": 0,
-    "unique": 90,
+    "unique": 92,
     "tcp": 0,
-    "good": 90
+    "good": 92
    }
   ],
   "skipped": {},
   "parsed": 0,
   "totals": {
-   "links": 365,
-   "parsed": 365,
+   "links": 373,
+   "parsed": 373,
    "dups": 0,
-   "unique": 365,
+   "unique": 373,
    "tcp_ok": 0,
-   "working": 365
+   "working": 373
   },
   "top": [],
-  "finished": "2026-12-28T21:00:57+00:00",
-  "duration_sec": 4
+  "finished": "2026-12-28T22:00:51+00:00",
+  "duration_sec": 6
  },
- "last_success": "2026-12-28T21:00:57+00:00",
+ "last_success": "2026-12-28T22:00:51+00:00",
  "history": [
+  {
+   "time": "2026-12-28T22:00:51+00:00",
+   "status": "success",
+   "mode": "all",
+   "subs_ok": 5,
+   "subs_total": 5,
+   "unique": 373,
+   "working": 373,
+   "duration_sec": 6
+  },
   {
    "time": "2026-12-28T21:00:57+00:00",
    "status": "success",
