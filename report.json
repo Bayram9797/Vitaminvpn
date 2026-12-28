@@ -67,11 +67,21 @@
    "working": 365
   },
   "top": [],
-  "finished": "2026-12-28T20:00:48+00:00",
+  "finished": "2026-12-28T21:00:57+00:00",
   "duration_sec": 4
  },
- "last_success": "2026-12-28T20:00:48+00:00",
+ "last_success": "2026-12-28T21:00:57+00:00",
  "history": [
+  {
+   "time": "2026-12-28T21:00:57+00:00",
+   "status": "success",
+   "mode": "all",
+   "subs_ok": 5,
+   "subs_total": 5,
+   "unique": 365,
+   "working": 365,
+   "duration_sec": 4
+  },
   {
    "time": "2026-12-28T20:00:48+00:00",
    "status": "success",
