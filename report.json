@@ -1,10 +1,8 @@
 {
  "last_run": {
   "mode": "all",
-  "status": "partial",
-  "errors": [
-   "Подписка «roskompozor (mos.ru)»: таймаут (30 с) (после 3 попыток)"
-  ],
+  "status": "success",
+  "errors": [],
   "warnings": [],
   "subs": [
    {
@@ -21,21 +19,21 @@
     "name": "vlessfo",
     "ok": true,
     "error": null,
-    "links": 363,
+    "links": 388,
     "dups": 0,
-    "unique": 363,
+    "unique": 388,
     "tcp": 0,
-    "good": 363
+    "good": 388
    },
    {
     "name": "roskompozor (mos.ru)",
-    "ok": false,
-    "error": "таймаут (30 с) (после 3 попыток)",
-    "links": 0,
+    "ok": true,
+    "error": null,
+    "links": 67,
     "dups": 0,
-    "unique": 0,
+    "unique": 67,
     "tcp": 0,
-    "good": 0
+    "good": 67
    },
    {
     "name": "v17",
@@ -61,19 +59,29 @@
   "skipped": {},
   "parsed": 0,
   "totals": {
-   "links": 578,
-   "parsed": 578,
+   "links": 670,
+   "parsed": 670,
    "dups": 0,
-   "unique": 578,
+   "unique": 670,
    "tcp_ok": 0,
-   "working": 578
+   "working": 670
   },
   "top": [],
-  "finished": "2026-12-28T08:02:29+00:00",
-  "duration_sec": 104
+  "finished": "2026-12-28T09:01:04+00:00",
+  "duration_sec": 3
  },
- "last_success": "2026-12-28T08:02:29+00:00",
+ "last_success": "2026-12-28T09:01:04+00:00",
  "history": [
+  {
+   "time": "2026-12-28T09:01:04+00:00",
+   "status": "success",
+   "mode": "all",
+   "subs_ok": 5,
+   "subs_total": 5,
+   "unique": 670,
+   "working": 670,
+   "duration_sec": 3
+  },
   {
    "time": "2026-12-28T08:02:29+00:00",
    "status": "partial",
