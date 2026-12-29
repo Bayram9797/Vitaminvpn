@@ -35,6 +35,14 @@ jobs:
           NODE_PATH: ${{ github.workspace }}/node_modules
         run: python happ_crypt/main.py
 
+      - name: Push cryptsubs.txt to GitLab
+        if: success()
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_PROJECT_ID: ${{ vars.GITLAB_PROJECT_ID }}
+          GITLAB_BRANCH: ${{ vars.GITLAB_BRANCH }}
+        run: python happ_crypt/push_to_gitlab.py
+
       - name: Commit happ_crypt outputs
         run: |
           git config user.name "GitHub Actions"
