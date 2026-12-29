@@ -1,6 +1,8 @@
 name: Sync Telegram Crypt Subscriptions
 
 on:
+  schedule:
+    - cron: '0 * * * *'
   repository_dispatch:
     types: [trigger_sync]
   workflow_dispatch:
@@ -31,11 +33,20 @@ jobs:
           python-version: '3.11'
 
       - name: Parse, decrypt crypt5, and build cryptsubs.txt
+        env:
+          NODE_PATH: ${{ github.workspace }}/node_modules
         run: python happ_crypt/main.py
 
       - name: Commit happ_crypt outputs
         run: |
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
-          git add happ_crypt/cryptsubs.txt happ_crypt/last_sent.txt happ_crypt/status.txt
-          git diff --staged --quiet || (git commit -m "Update happ_crypt/cryptsubs.txt" && git push)
+          for f in happ_crypt/cryptsubs.txt happ_crypt/last_sent.txt happ_crypt/status.txt; do
+            [ -f "$f" ] && git add "$f"
+          done
+          if ! git diff --staged --quiet; then
+            git commit -m "Update happ_crypt/cryptsubs.txt"
+          fi
+          git fetch origin main
+          git rebase origin/main || (git rebase --abort && git checkout --theirs happ_crypt/status.txt && git add happ_crypt/status.txt && git rebase --continue || true)
+          git push origin HEAD:main
