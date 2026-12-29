@@ -65,8 +65,38 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if ! git diff --staged --quiet; then
-            git commit -m "chore: update vpn check results"
-            git push
+
+          OUT_TXT="${OUT_FILE%.*}.txt"
+          for f in "$OUT_FILE" "$OUT_TXT" "$REPORT_JSON" "$REPORT_MD"; do
+            [ -f "$f" ] && git add "$f"
+          done
+
+          if git diff --staged --quiet; then
+            echo "No changes in check-vpn outputs."
+            exit 0
           fi
+
+          git commit -m "chore: update vpn check results"
+
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            if git rebase origin/main; then
+              if git push origin HEAD:main; then
+                echo "Pushed check-vpn outputs on attempt $attempt."
+                exit 0
+              fi
+            else
+              git rebase --abort || true
+              git fetch origin main
+              git checkout --theirs -- "$OUT_FILE" "$OUT_TXT" "$REPORT_JSON" "$REPORT_MD" 2>/dev/null || true
+              for f in "$OUT_FILE" "$OUT_TXT" "$REPORT_JSON" "$REPORT_MD"; do
+                [ -f "$f" ] && git add "$f"
+              done
+              git commit --amend --no-edit || true
+              git rebase origin/main || git rebase --abort || true
+            fi
+            sleep $((attempt * 2))
+          done
+
+          echo "Failed to push check-vpn outputs after retries."
+          exit 1
