@@ -20,8 +20,19 @@ jobs:
       - name: Set up Rust (for hpwnr)
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install hpwnr
-        run: cargo install --git https://github.com/Omegaplexx/hpwnr.git --locked
+      - name: Install hpwnr from detected Cargo.toml
+        run: |
+          rm -rf /tmp/hpwnr
+          git clone --depth 1 https://github.com/Omegaplexx/hpwnr.git /tmp/hpwnr
+          CARGO_FILE=$(find /tmp/hpwnr -maxdepth 3 -name "Cargo.toml" | head -n 1)
+          if [ -z "$CARGO_FILE" ]; then
+            echo "❌ Cargo.toml не найден в репозитории hpwnr. Содержимое:"
+            ls -la /tmp/hpwnr
+            exit 1
+          fi
+          CRATE_DIR=$(dirname "$CARGO_FILE")
+          echo "Найден крейт: $CRATE_DIR"
+          cargo install --path "$CRATE_DIR" --locked
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -30,7 +41,7 @@ jobs:
 
       - name: Run Telegram crypt parser and downloader
         env:
-          HPWNR_BIN: /usr/local/cargo/bin/hpwnr
+          HPWNR_BIN: hpwnr
         run: python main.py
 
       - name: Commit cryptsubs.txt and state
