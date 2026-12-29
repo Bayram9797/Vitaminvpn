@@ -17,36 +17,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Rust (for hpwnr)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
-      - name: Install hpwnr from detected Cargo.toml
-        run: |
-          rm -rf /tmp/hpwnr
-          git clone --depth 1 https://github.com/Omegaplexx/hpwnr.git /tmp/hpwnr
-          CARGO_FILE=$(find /tmp/hpwnr -maxdepth 3 -name "Cargo.toml" | head -n 1)
-          if [ -z "$CARGO_FILE" ]; then
-            echo "❌ Cargo.toml не найден в репозитории hpwnr. Содержимое:"
-            ls -la /tmp/hpwnr
-            exit 1
-          fi
-          CRATE_DIR=$(dirname "$CARGO_FILE")
-          echo "Найден крейт: $CRATE_DIR"
-          cargo install --path "$CRATE_DIR" --locked
+      - name: Install crypto dependencies
+        run: npm install --no-save node-forge@1.4.0 @noble/ciphers@1.3.0
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Run Telegram crypt parser and downloader
-        env:
-          HPWNR_BIN: hpwnr
-        run: python main.py
+      - name: Parse, decrypt crypt5, and build cryptsubs.txt
+        run: python happ_crypt/main.py
 
-      - name: Commit cryptsubs.txt and state
+      - name: Commit happ_crypt outputs
         run: |
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
-          git add cryptsubs.txt last_sent.txt status.txt
-          git diff --staged --quiet || (git commit -m "Update cryptsubs.txt" && git push)
+          git add happ_crypt/cryptsubs.txt happ_crypt/last_sent.txt happ_crypt/status.txt
+          git diff --staged --quiet || (git commit -m "Update happ_crypt/cryptsubs.txt" && git push)
