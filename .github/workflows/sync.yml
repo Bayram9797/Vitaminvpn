@@ -13,6 +13,8 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -44,15 +46,39 @@ jobs:
         run: python happ_crypt/push_to_gitlab.py
 
       - name: Commit happ_crypt outputs
+        if: success()
         run: |
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
-          for f in happ_crypt/cryptsubs.txt happ_crypt/last_sent.txt happ_crypt/status.txt; do
+
+          FILES="happ_crypt/cryptsubs.txt happ_crypt/last_sent.txt happ_crypt/status.txt"
+          for f in $FILES; do
             [ -f "$f" ] && git add "$f"
           done
-          if ! git diff --staged --quiet; then
-            git commit -m "Update happ_crypt/cryptsubs.txt"
+
+          if git diff --staged --quiet; then
+            echo "No changes in happ_crypt outputs."
+            exit 0
           fi
-          git fetch origin main
-          git rebase origin/main || (git rebase --abort && git checkout --theirs happ_crypt/status.txt && git add happ_crypt/status.txt && git rebase --continue || true)
-          git push origin HEAD:main
+
+          git commit -m "Update happ_crypt/cryptsubs.txt"
+
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            if git rebase origin/main; then
+              if git push origin HEAD:main; then
+                echo "Pushed happ_crypt outputs on attempt $attempt."
+                exit 0
+              fi
+            else
+              git rebase --abort || true
+              git fetch origin main
+              git checkout --theirs -- happ_crypt/status.txt 2>/dev/null || true
+              [ -f happ_crypt/status.txt ] && git add happ_crypt/status.txt
+              git rebase origin/main || git rebase --abort || true
+            fi
+            sleep $((attempt * 2))
+          done
+
+          echo "Failed to push happ_crypt outputs after retries."
+          exit 1
