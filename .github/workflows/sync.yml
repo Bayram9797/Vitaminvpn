@@ -6,8 +6,6 @@ on:
   repository_dispatch:
     types: [trigger_sync]
   workflow_dispatch:
-  push:
-    branches: [ main, master ]
 
 permissions:
   contents: write
