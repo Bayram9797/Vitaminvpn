@@ -25,6 +25,7 @@ SUBS = [
     ("v17", "https://gist.githubusercontent.com/SlavaKat/2d75a18830db8315ee79d58f5ee62e30/raw/"),
     ("v24", "https://raw.githubusercontent.com/dangerden41k/vpn-checker/main/white"),
     ("v26", "https://raw.githubusercontent.com/flaafix/AetrisVPN-white-list-lite/refs/heads/main/AetrisVPN.txt"),
+    ("crypt5", "https://bayram9797.github.io/Vitaminvpn/happ_crypt/cryptsubs.txt"),
     ("roskompozor (mos.ru)", "https://hub.mos.ru/rkp/subs/-/raw/main/all"),
 ]
 
