@@ -1,4 +1,3 @@
-import os
 import re
 import json
 import base64
@@ -59,8 +58,15 @@ def fetch_latest_post(channel: str):
 
 
 def extract_crypt5_links(text: str) -> list[str]:
-    links = re.findall(r'happ://crypt5/[^\s<>"]+', text)
-    return list(dict.fromkeys(links))
+    # Берём все crypt5-ссылки в порядке появления (без удаления дублей самих ссылок)
+    raw_links = re.findall(r'happ://crypt5/[A-Za-z0-9+/=_-]+', text)
+    links = []
+    for link in raw_links:
+        # Если в посте к концу токена прилип суффикс вроде "ff" после "=" или короткого хвоста,
+        # оставляем как есть, если decrypt_cli уже умеет это обрабатывать;
+        # при необходимости раскомментируйте проверку ниже.
+        links.append(link.strip())
+    return links
 
 
 def decrypt_links(links: list[str]) -> list[str]:
@@ -113,8 +119,6 @@ def try_decode_base64_lines(text: str) -> list[str] | None:
 def build_happ_subscription(raw_items: list[str]) -> str | None:
     json_configs = []
     uri_lines = []
-    seen_lines = set()
-    all_json = True
 
     for raw in raw_items:
         text = raw.strip()
@@ -126,34 +130,32 @@ def build_happ_subscription(raw_items: list[str]) -> str | None:
                 parsed = json.loads(text)
                 if isinstance(parsed, list):
                     json_configs.extend(parsed)
-                elif isinstance(parsed, dict):
+                    continue
+                if isinstance(parsed, dict):
                     json_configs.append(parsed)
-                continue
+                    continue
             except Exception:
-                all_json = False
+                pass
 
-        all_json = False
         decoded_lines = try_decode_base64_lines(text)
         if decoded_lines:
-            for line in decoded_lines:
-                if line not in seen_lines:
-                    seen_lines.add(line)
-                    uri_lines.append(line)
+            uri_lines.extend(decoded_lines)
         else:
             for line in text.splitlines():
                 line = line.strip()
-                if line and line not in seen_lines:
-                    seen_lines.add(line)
+                if line:
                     uri_lines.append(line)
 
-    if all_json and json_configs:
+    # Если всё пришло в JSON — отдаём единый JSON-массив без дедупликации
+    if json_configs and not uri_lines:
         return json.dumps(json_configs, ensure_ascii=False, separators=(",", ":"))
 
+    # Если есть URI/base64 — сохраняем все строки без дедупликации
     if uri_lines:
-        return "\n".join(uri_lines) + "\n"
-
-    if json_configs:
-        return json.dumps(json_configs, ensure_ascii=False, separators=(",", ":"))
+        merged = list(uri_lines)
+        if json_configs:
+            merged.append(json.dumps(json_configs, ensure_ascii=False, separators=(",", ":")))
+        return "\n".join(merged) + "\n"
 
     return None
 
@@ -173,30 +175,45 @@ def main():
 
     if latest_post == previous_post:
         print("ℹ️ Новых постов нет.")
+        STATUS_FILE.write_text(f"Last check: {now_msk} MSK | no new post\n", encoding="utf-8")
+        return
+
+    crypt_links = extract_crypt5_links(latest_post)
+    count = len(crypt_links)
+    print(f"🔥 Новый пост! Найдено crypt5-ссылок: {count}")
+
+    # Пост-новость без VPN-подписок: старый cryptsubs.txt не трогаем
+    if count == 0:
+        print("📰 В посте нет crypt5-подписок (похоже на новость/текст). Старый cryptsubs.txt сохранён.")
+        LAST_SENT_FILE.write_text(latest_post, encoding="utf-8")
+        STATUS_FILE.write_text(f"Last check: {now_msk} MSK | news post (0 crypt5)\n", encoding="utf-8")
+        return
+
+    sub_urls = decrypt_links(crypt_links)
+    print(f"🔓 Расшифровано URL: {len(sub_urls)} из {count}")
+
+    raw_items = []
+    downloaded_ok = 0
+    for idx, sub_url in enumerate(sub_urls, start=1):
+        try:
+            raw = download_raw_subscription(sub_url)
+            if raw:
+                raw_items.append(raw)
+                downloaded_ok += 1
+                print(f"⬇️ Подписка {idx}/{len(sub_urls)} скачана ({len(raw)} симв.)")
+        except Exception as e:
+            print(f"❌ Ошибка скачивания подписки {idx} ({sub_url}): {e}")
+
+    payload = build_happ_subscription(raw_items)
+    if payload:
+        OUTPUT_FILE.write_text(payload, encoding="utf-8")
+        print(f"✅ Записано в {OUTPUT_FILE} ({len(payload)} символов, подписок скачано: {downloaded_ok}/{count})")
+        LAST_SENT_FILE.write_text(latest_post, encoding="utf-8")
+        STATUS_FILE.write_text(f"Last check: {now_msk} MSK | updated ({downloaded_ok}/{count} crypt5)\n", encoding="utf-8")
     else:
-        crypt_links = extract_crypt5_links(latest_post)
-        print(f"🔥 Новый пост! Найдено crypt5-ссылок: {len(crypt_links)}")
-        sub_urls = decrypt_links(crypt_links)
-        print(f"🔓 Расшифровано URL: {len(sub_urls)}")
-
-        raw_items = []
-        for sub_url in sub_urls:
-            try:
-                raw = download_raw_subscription(sub_url)
-                if raw:
-                    raw_items.append(raw)
-            except Exception as e:
-                print(f"❌ Ошибка скачивания {sub_url}: {e}")
-
-        payload = build_happ_subscription(raw_items)
-        if payload:
-            OUTPUT_FILE.write_text(payload, encoding="utf-8")
-            print(f"✅ Записан оригинал подписки в {OUTPUT_FILE} ({len(payload)} символов)")
-            LAST_SENT_FILE.write_text(latest_post, encoding="utf-8")
-        else:
-            raise RuntimeError("Подписки не получены; старый cryptsubs.txt сохранён.")
-
-    STATUS_FILE.write_text(f"Last check: {now_msk} MSK\n", encoding="utf-8")
+        # Если ссылки были, но ни одну подписку скачать/разобрать не удалось — файл не затираем
+        STATUS_FILE.write_text(f"Last check: {now_msk} MSK | failed ({count} crypt5)\n", encoding="utf-8")
+        raise RuntimeError("Подписки не получены; старый cryptsubs.txt сохранён.")
 
 
 if __name__ == "__main__":
