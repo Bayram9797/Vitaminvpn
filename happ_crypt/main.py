@@ -58,9 +58,15 @@ def fetch_latest_post(channel: str):
 
 
 def extract_crypt5_links(text: str) -> list[str]:
-    # Берём все crypt5-ссылки в порядке появления (1, 2, 3 и более)
+    # Берём все crypt5-ссылки в порядке появления (без удаления дублей самих ссылок)
     raw_links = re.findall(r'happ://crypt5/[A-Za-z0-9+/=_-]+', text)
-    return [link.strip() for link in raw_links]
+    links = []
+    for link in raw_links:
+        # Если в посте к концу токена прилип суффикс вроде "ff" после "=" или короткого хвоста,
+        # оставляем как есть, если decrypt_cli уже умеет это обрабатывать;
+        # при необходимости раскомментируйте проверку ниже.
+        links.append(link.strip())
+    return links
 
 
 def decrypt_links(links: list[str]) -> list[str]:
@@ -110,32 +116,11 @@ def try_decode_base64_lines(text: str) -> list[str] | None:
     return None
 
 
-def label_duplicate_remarks(configs: list, sub_index: int, total_subs: int, remarks_seen: dict[str, int]) -> list:
-    if total_subs <= 1:
-        return configs
-
-    labeled = []
-    for item in configs:
-        if isinstance(item, dict) and isinstance(item.get("remarks"), str) and item["remarks"].strip():
-            base_remark = item["remarks"].strip()
-            count = remarks_seen.get(base_remark, 0) + 1
-            remarks_seen[base_remark] = count
-            if count > 1 or base_remark == "🇪🇺 Автовыбор 🔍":
-                updated = dict(item)
-                updated["remarks"] = f"{base_remark} #{sub_index}"
-                labeled.append(updated)
-                continue
-        labeled.append(item)
-    return labeled
-
-
 def build_happ_subscription(raw_items: list[str]) -> str | None:
     json_configs = []
     uri_lines = []
-    remarks_seen: dict[str, int] = {}
-    total_subs = len(raw_items)
 
-    for sub_index, raw in enumerate(raw_items, start=1):
+    for raw in raw_items:
         text = raw.strip()
         if not text:
             continue
@@ -144,36 +129,32 @@ def build_happ_subscription(raw_items: list[str]) -> str | None:
             try:
                 parsed = json.loads(text)
                 if isinstance(parsed, list):
-                    json_configs.extend(
-                        label_duplicate_remarks(parsed, sub_index, total_subs, remarks_seen)
-                    )
+                    json_configs.extend(parsed)
                     continue
                 if isinstance(parsed, dict):
-                    json_configs.extend(
-                        label_duplicate_remarks([parsed], sub_index, total_subs, remarks_seen)
-                    )
+                    json_configs.append(parsed)
                     continue
             except Exception:
                 pass
 
         decoded_lines = try_decode_base64_lines(text)
-        lines_to_add = decoded_lines if decoded_lines else [
-            l.strip() for l in text.splitlines() if l.strip()
-        ]
-        for line in lines_to_add:
-            if total_subs > 1 and "#" in line:
-                prefix, frag = line.rsplit("#", 1)
-                if frag.strip() == "🇪🇺 Автовыбор 🔍":
-                    line = f"{prefix}#{frag.strip()} #{sub_index}"
-            uri_lines.append(line)
+        if decoded_lines:
+            uri_lines.extend(decoded_lines)
+        else:
+            for line in text.splitlines():
+                line = line.strip()
+                if line:
+                    uri_lines.append(line)
 
+    # Если всё пришло в JSON — отдаём единый JSON-массив без дедупликации
     if json_configs and not uri_lines:
         return json.dumps(json_configs, ensure_ascii=False, separators=(",", ":"))
 
+    # Если есть URI/base64 — сохраняем все строки без дедупликации
     if uri_lines:
         merged = list(uri_lines)
-        for cfg in json_configs:
-            merged.append(json.dumps(cfg, ensure_ascii=False, separators=(",", ":")))
+        if json_configs:
+            merged.append(json.dumps(json_configs, ensure_ascii=False, separators=(",", ":")))
         return "\n".join(merged) + "\n"
 
     return None
@@ -201,6 +182,7 @@ def main():
     count = len(crypt_links)
     print(f"🔥 Новый пост! Найдено crypt5-ссылок: {count}")
 
+    # Пост-новость без VPN-подписок: старый cryptsubs.txt не трогаем
     if count == 0:
         print("📰 В посте нет crypt5-подписок (похоже на новость/текст). Старый cryptsubs.txt сохранён.")
         LAST_SENT_FILE.write_text(latest_post, encoding="utf-8")
@@ -229,6 +211,7 @@ def main():
         LAST_SENT_FILE.write_text(latest_post, encoding="utf-8")
         STATUS_FILE.write_text(f"Last check: {now_msk} MSK | updated ({downloaded_ok}/{count} crypt5)\n", encoding="utf-8")
     else:
+        # Если ссылки были, но ни одну подписку скачать/разобрать не удалось — файл не затираем
         STATUS_FILE.write_text(f"Last check: {now_msk} MSK | failed ({count} crypt5)\n", encoding="utf-8")
         raise RuntimeError("Подписки не получены; старый cryptsubs.txt сохранён.")
 
