@@ -22,7 +22,7 @@ import requests
 SUBS = [
     ("mwoi", "https://mwoi.verymad.net/s/MWsub-5014763624-a13fb673a7c6aee84c96d6da"),
     ("vlessfo", "https://sub.vlessfo.ru/vlessforu/working_configs.txt"),
-    ("roskompozor (mos.ru)", "https://hub.mos.ru/rkp/subs/-/raw/main/wl"),
+    ("roskompozor (mos.ru)", "https://hub.mos.ru/rkp/subs/-/raw/main/all"),
     ("v17", "https://gist.githubusercontent.com/SlavaKat/2d75a18830db8315ee79d58f5ee62e30/raw/"),
     ("v24", "https://raw.githubusercontent.com/dangerden41k/vpn-checker/main/white"),
     ("v26", "https://raw.githubusercontent.com/flaafix/AetrisVPN-white-list-lite/refs/heads/main/AetrisVPN.txt"),
