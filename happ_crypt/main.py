@@ -3,7 +3,6 @@ import re
 import json
 import base64
 import subprocess
-import urllib.parse
 import urllib.request
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
@@ -25,6 +24,7 @@ PROTOCOLS = (
     "hy2://",
     "tuic://",
     "wireguard://",
+    "happ://",
 )
 
 
@@ -74,6 +74,9 @@ def decrypt_links(links: list[str]) -> list[str]:
     )
     if proc.stderr.strip():
         print(f"⚠️ decrypt_cli stderr: {proc.stderr.strip()}")
+    if proc.returncode != 0:
+        raise RuntimeError(f"decrypt_cli завершился с кодом {proc.returncode}")
+
     urls = []
     for line in (proc.stdout or "").splitlines():
         line = line.strip()
@@ -82,170 +85,77 @@ def decrypt_links(links: list[str]) -> list[str]:
     return urls
 
 
-def xray_outbound_to_uri(outbound: dict, remarks: str = "") -> str | None:
-    proto = outbound.get("protocol")
-    tag = outbound.get("tag") or remarks or proto or "node"
-    remark = urllib.parse.quote(f"{remarks} {tag}".strip() if remarks and remarks not in tag else tag)
-    settings = outbound.get("settings") or {}
-    stream = outbound.get("streamSettings") or {}
-    net = stream.get("network") or "tcp"
-    security = stream.get("security") or "none"
+def download_raw_subscription(sub_url: str) -> str:
+    req = urllib.request.Request(sub_url, headers={"User-Agent": "Happ/4.6.0"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return resp.read().decode("utf-8", errors="replace").strip()
 
-    if proto == "vless":
-        vnext_list = settings.get("vnext") or []
-        if not vnext_list:
-            return None
-        vnext = vnext_list[0]
-        users = vnext.get("users") or []
-        if not users:
-            return None
-        user = users[0]
-        uuid = user.get("id")
-        addr = vnext.get("address")
-        port = vnext.get("port")
-        if not (uuid and addr and port):
-            return None
 
-        params = {
-            "encryption": user.get("encryption", "none"),
-            "type": net,
-            "security": security,
-        }
-        flow = user.get("flow")
-        if flow:
-            params["flow"] = flow
+def try_decode_base64_lines(text: str) -> list[str] | None:
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    if lines and any(l.startswith(PROTOCOLS) or l.startswith("#") for l in lines[:3]):
+        return lines
 
-        if security == "tls":
-            tls = stream.get("tlsSettings") or {}
-            if tls.get("serverName"):
-                params["sni"] = tls["serverName"]
-            if tls.get("fingerprint"):
-                params["fp"] = tls["fingerprint"]
-            if tls.get("alpn"):
-                params["alpn"] = ",".join(tls["alpn"]) if isinstance(tls["alpn"], list) else str(tls["alpn"])
-        elif security == "reality":
-            reality = stream.get("realitySettings") or {}
-            for k_src, k_dst in (
-                ("serverName", "sni"),
-                ("fingerprint", "fp"),
-                ("publicKey", "pbk"),
-                ("shortId", "sid"),
-                ("spiderX", "spx"),
-            ):
-                if reality.get(k_src):
-                    params[k_dst] = reality[k_src]
-
-        if net == "ws":
-            ws = stream.get("wsSettings") or {}
-            if ws.get("path"):
-                params["path"] = ws["path"]
-            headers = ws.get("headers") or {}
-            if headers.get("Host"):
-                params["host"] = headers["Host"]
-        elif net == "grpc":
-            grpc = stream.get("grpcSettings") or {}
-            if grpc.get("serviceName"):
-                params["serviceName"] = grpc["serviceName"]
-
-        query = urllib.parse.urlencode(params)
-        return f"vless://{uuid}@{addr}:{port}?{query}#{remark}"
-
-    if proto == "vmess":
-        vnext_list = settings.get("vnext") or []
-        if not vnext_list:
-            return None
-        vnext = vnext_list[0]
-        user = (vnext.get("users") or [{}])[0]
-        ws = stream.get("wsSettings") or {}
-        tls = stream.get("tlsSettings") or {}
-        payload = {
-            "v": "2",
-            "ps": tag,
-            "add": vnext.get("address", ""),
-            "port": str(vnext.get("port", "")),
-            "id": user.get("id", ""),
-            "aid": str(user.get("alterId", 0)),
-            "scy": user.get("security", "auto"),
-            "net": net,
-            "type": "none",
-            "host": (ws.get("headers") or {}).get("Host", tls.get("serverName", "")),
-            "path": ws.get("path", ""),
-            "tls": "tls" if security == "tls" else "",
-            "sni": tls.get("serverName", ""),
-        }
-        b64 = base64.b64encode(json.dumps(payload, ensure_ascii=False).encode("utf-8")).decode("ascii")
-        return f"vmess://{b64}"
-
-    if proto == "trojan":
-        servers = settings.get("servers") or []
-        if not servers:
-            return None
-        srv = servers[0]
-        pwd = srv.get("password")
-        addr = srv.get("address")
-        port = srv.get("port")
-        if not (pwd and addr and port):
-            return None
-        tls = stream.get("tlsSettings") or {}
-        params = {"type": net, "security": security if security != "none" else "tls"}
-        if tls.get("serverName"):
-            params["sni"] = tls["serverName"]
-        query = urllib.parse.urlencode(params)
-        return f"trojan://{urllib.parse.quote(pwd)}@{addr}:{port}?{query}#{remark}"
-
+    compact = "".join(lines)
+    if not compact:
+        return None
+    try:
+        padded = compact + "=" * (-len(compact) % 4)
+        decoded = base64.b64decode(padded, validate=False).decode("utf-8", errors="ignore").strip()
+        decoded_lines = [l.strip() for l in decoded.splitlines() if l.strip()]
+        if decoded_lines and any(l.startswith(PROTOCOLS) or l.startswith("#") for l in decoded_lines):
+            return decoded_lines
+    except Exception:
+        return None
     return None
 
 
-def parse_subscription_content(raw: str) -> list[str]:
-    text = raw.strip()
-    if not text:
-        return []
+def build_happ_subscription(raw_items: list[str]) -> str | None:
+    json_configs = []
+    uri_lines = []
+    seen_lines = set()
+    all_json = True
 
-    # 1. Пробуем распарсить как JSON-конфиг (как на первом скриншоте)
-    if text.startswith("{") or text.startswith("["):
-        try:
-            data = json.loads(text)
-            configs = data if isinstance(data, list) else [data]
-            uris = []
-            for cfg in configs:
-                if not isinstance(cfg, dict):
-                    continue
-                remarks = str(cfg.get("remarks") or "")
-                for out in cfg.get("outbounds") or []:
-                    if isinstance(out, dict):
-                        uri = xray_outbound_to_uri(out, remarks=remarks)
-                        if uri:
-                            uris.append(uri)
-            if uris:
-                return uris
-        except Exception:
-            pass
+    for raw in raw_items:
+        text = raw.strip()
+        if not text:
+            continue
 
-    # 2. Пробуем Base64-подписку
-    lines = [l.strip() for l in text.splitlines() if l.strip()]
-    if not any(l.startswith(PROTOCOLS) for l in lines[:3]):
-        compact = "".join(lines)
-        try:
-            padded = compact + "=" * (-len(compact) % 4)
-            decoded = base64.b64decode(padded, validate=False).decode("utf-8", errors="ignore")
-            if any(p in decoded for p in PROTOCOLS):
-                lines = [l.strip() for l in decoded.splitlines() if l.strip()]
-        except Exception:
-            pass
+        if text.startswith("{") or text.startswith("["):
+            try:
+                parsed = json.loads(text)
+                if isinstance(parsed, list):
+                    json_configs.extend(parsed)
+                elif isinstance(parsed, dict):
+                    json_configs.append(parsed)
+                continue
+            except Exception:
+                all_json = False
 
-    # 3. Оставляем только строки с протоколами (без JSON-мусора)
-    return [l for l in lines if l.startswith(PROTOCOLS)]
+        all_json = False
+        decoded_lines = try_decode_base64_lines(text)
+        if decoded_lines:
+            for line in decoded_lines:
+                if line not in seen_lines:
+                    seen_lines.add(line)
+                    uri_lines.append(line)
+        else:
+            for line in text.splitlines():
+                line = line.strip()
+                if line and line not in seen_lines:
+                    seen_lines.add(line)
+                    uri_lines.append(line)
 
+    if all_json and json_configs:
+        return json.dumps(json_configs, ensure_ascii=False, separators=(",", ":"))
 
-def download_servers(sub_url: str) -> list[str]:
-    try:
-        req = urllib.request.Request(sub_url, headers={"User-Agent": "Happ/4.6.0"})
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            raw = resp.read().decode("utf-8", errors="replace")
-        return parse_subscription_content(raw)
-    except Exception as e:
-        print(f"❌ Ошибка скачивания {sub_url}: {e}")
-        return []
+    if uri_lines:
+        return "\n".join(uri_lines) + "\n"
+
+    if json_configs:
+        return json.dumps(json_configs, ensure_ascii=False, separators=(",", ":"))
+
+    return None
 
 
 def main():
@@ -255,8 +165,7 @@ def main():
     print(f"Проверяем канал: {CHANNEL_NAME} в {now_msk} МСК...")
     latest_post = fetch_latest_post(CHANNEL_NAME)
     if not latest_post:
-        print("⚠️ Не удалось получить посты.")
-        return
+        raise RuntimeError("Не удалось получить посты из канала.")
 
     previous_post = ""
     if LAST_SENT_FILE.exists():
@@ -270,20 +179,22 @@ def main():
         sub_urls = decrypt_links(crypt_links)
         print(f"🔓 Расшифровано URL: {len(sub_urls)}")
 
-        all_servers = []
-        seen = set()
+        raw_items = []
         for sub_url in sub_urls:
-            for srv in download_servers(sub_url):
-                if srv not in seen:
-                    seen.add(srv)
-                    all_servers.append(srv)
+            try:
+                raw = download_raw_subscription(sub_url)
+                if raw:
+                    raw_items.append(raw)
+            except Exception as e:
+                print(f"❌ Ошибка скачивания {sub_url}: {e}")
 
-        if all_servers:
-            OUTPUT_FILE.write_text("\n".join(all_servers) + "\n", encoding="utf-8")
-            print(f"✅ Записано серверов в {OUTPUT_FILE}: {len(all_servers)}")
+        payload = build_happ_subscription(raw_items)
+        if payload:
+            OUTPUT_FILE.write_text(payload, encoding="utf-8")
+            print(f"✅ Записан оригинал подписки в {OUTPUT_FILE} ({len(payload)} символов)")
             LAST_SENT_FILE.write_text(latest_post, encoding="utf-8")
         else:
-            raise RuntimeError("Серверы не получены; старый cryptsubs.txt сохранён.")
+            raise RuntimeError("Подписки не получены; старый cryptsubs.txt сохранён.")
 
     STATUS_FILE.write_text(f"Last check: {now_msk} MSK\n", encoding="utf-8")
 
