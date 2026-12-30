@@ -19,31 +19,31 @@
     "name": "vlessfo",
     "ok": true,
     "error": null,
-    "links": 129,
+    "links": 159,
     "dups": 0,
-    "unique": 129,
+    "unique": 159,
     "tcp": 0,
-    "good": 129
+    "good": 159
    },
    {
     "name": "v17",
     "ok": true,
     "error": null,
-    "links": 22,
+    "links": 29,
     "dups": 0,
-    "unique": 22,
+    "unique": 29,
     "tcp": 0,
-    "good": 22
+    "good": 29
    },
    {
     "name": "v24",
     "ok": true,
     "error": null,
-    "links": 108,
+    "links": 112,
     "dups": 0,
-    "unique": 108,
+    "unique": 112,
     "tcp": 0,
-    "good": 108
+    "good": 112
    },
    {
     "name": "v26",
@@ -69,29 +69,39 @@
     "name": "roskompozor (mos.ru)",
     "ok": true,
     "error": null,
-    "links": 2094,
+    "links": 2112,
     "dups": 0,
-    "unique": 2094,
+    "unique": 2112,
     "tcp": 0,
-    "good": 2094
+    "good": 2112
    }
   ],
   "skipped": {},
   "parsed": 0,
   "totals": {
-   "links": 2772,
-   "parsed": 2772,
+   "links": 2831,
+   "parsed": 2831,
    "dups": 0,
-   "unique": 2772,
+   "unique": 2831,
    "tcp_ok": 0,
-   "working": 2772
+   "working": 2831
   },
   "top": [],
-  "finished": "2026-12-30T18:00:48+00:00",
-  "duration_sec": 6
+  "finished": "2026-12-30T19:00:49+00:00",
+  "duration_sec": 4
  },
- "last_success": "2026-12-30T18:00:48+00:00",
+ "last_success": "2026-12-30T19:00:49+00:00",
  "history": [
+  {
+   "time": "2026-12-30T19:00:49+00:00",
+   "status": "success",
+   "mode": "all",
+   "subs_ok": 7,
+   "subs_total": 7,
+   "unique": 2831,
+   "working": 2831,
+   "duration_sec": 4
+  },
   {
    "time": "2026-12-30T18:00:48+00:00",
    "status": "success",
@@ -581,16 +591,6 @@
    "unique": 450,
    "working": 450,
    "duration_sec": 5
-  },
-  {
-   "time": "2026-12-28T15:00:51+00:00",
-   "status": "success",
-   "mode": "all",
-   "subs_ok": 5,
-   "subs_total": 5,
-   "unique": 422,
-   "working": 422,
-   "duration_sec": 4
   }
  ]
 }
