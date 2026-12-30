@@ -59,39 +59,49 @@
     "name": "crypt5",
     "ok": true,
     "error": null,
-    "links": 270,
+    "links": 218,
     "dups": 0,
-    "unique": 270,
+    "unique": 218,
     "tcp": 0,
-    "good": 270
+    "good": 218
    },
    {
     "name": "roskompozor (mos.ru)",
     "ok": true,
     "error": null,
-    "links": 2044,
+    "links": 2124,
     "dups": 0,
-    "unique": 2044,
+    "unique": 2124,
     "tcp": 0,
-    "good": 2044
+    "good": 2124
    }
   ],
   "skipped": {},
   "parsed": 0,
   "totals": {
-   "links": 2866,
-   "parsed": 2866,
+   "links": 2894,
+   "parsed": 2894,
    "dups": 0,
-   "unique": 2866,
+   "unique": 2894,
    "tcp_ok": 0,
-   "working": 2866
+   "working": 2894
   },
   "top": [],
-  "finished": "2026-12-30T14:00:49+00:00",
-  "duration_sec": 4
+  "finished": "2026-12-30T15:01:04+00:00",
+  "duration_sec": 3
  },
- "last_success": "2026-12-30T14:00:49+00:00",
+ "last_success": "2026-12-30T15:01:04+00:00",
  "history": [
+  {
+   "time": "2026-12-30T15:01:04+00:00",
+   "status": "success",
+   "mode": "all",
+   "subs_ok": 7,
+   "subs_total": 7,
+   "unique": 2894,
+   "working": 2894,
+   "duration_sec": 3
+  },
   {
    "time": "2026-12-30T14:00:49+00:00",
    "status": "success",
@@ -581,16 +591,6 @@
    "unique": 495,
    "working": 495,
    "duration_sec": 7
-  },
-  {
-   "time": "2026-12-28T11:01:10+00:00",
-   "status": "success",
-   "mode": "all",
-   "subs_ok": 5,
-   "subs_total": 5,
-   "unique": 567,
-   "working": 567,
-   "duration_sec": 6
   }
  ]
 }
