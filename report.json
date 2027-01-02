@@ -9,31 +9,31 @@
     "name": "mwoi",
     "ok": true,
     "error": null,
-    "links": 10,
+    "links": 9,
     "dups": 0,
-    "unique": 10,
+    "unique": 9,
     "tcp": 0,
-    "good": 10
+    "good": 9
    },
    {
     "name": "vlessfo",
     "ok": true,
     "error": null,
-    "links": 182,
+    "links": 231,
     "dups": 0,
-    "unique": 182,
+    "unique": 231,
     "tcp": 0,
-    "good": 182
+    "good": 231
    },
    {
     "name": "v17",
     "ok": true,
     "error": null,
-    "links": 52,
+    "links": 83,
     "dups": 0,
-    "unique": 52,
+    "unique": 83,
     "tcp": 0,
-    "good": 52
+    "good": 83
    },
    {
     "name": "v24",
@@ -59,39 +59,49 @@
     "name": "crypt5",
     "ok": true,
     "error": null,
-    "links": 190,
+    "links": 194,
     "dups": 0,
-    "unique": 190,
+    "unique": 194,
     "tcp": 0,
-    "good": 190
+    "good": 194
    },
    {
     "name": "roskompozor (mos.ru)",
     "ok": true,
     "error": null,
-    "links": 2011,
+    "links": 2014,
     "dups": 0,
-    "unique": 2011,
+    "unique": 2014,
     "tcp": 0,
-    "good": 2011
+    "good": 2014
    }
   ],
   "skipped": {},
   "parsed": 0,
   "totals": {
-   "links": 2737,
-   "parsed": 2737,
+   "links": 2823,
+   "parsed": 2823,
    "dups": 0,
-   "unique": 2737,
+   "unique": 2823,
    "tcp_ok": 0,
-   "working": 2737
+   "working": 2823
   },
   "top": [],
-  "finished": "2027-01-02T10:00:47+00:00",
-  "duration_sec": 3
+  "finished": "2027-01-02T11:00:46+00:00",
+  "duration_sec": 7
  },
- "last_success": "2027-01-02T10:00:47+00:00",
+ "last_success": "2027-01-02T11:00:46+00:00",
  "history": [
+  {
+   "time": "2027-01-02T11:00:46+00:00",
+   "status": "success",
+   "mode": "all",
+   "subs_ok": 7,
+   "subs_total": 7,
+   "unique": 2823,
+   "working": 2823,
+   "duration_sec": 7
+  },
   {
    "time": "2027-01-02T10:00:47+00:00",
    "status": "success",
@@ -581,16 +591,6 @@
    "unique": 2803,
    "working": 2803,
    "duration_sec": 8
-  },
-  {
-   "time": "2026-12-31T09:00:44+00:00",
-   "status": "success",
-   "mode": "all",
-   "subs_ok": 7,
-   "subs_total": 7,
-   "unique": 2800,
-   "working": 2800,
-   "duration_sec": 5
   }
  ]
 }
