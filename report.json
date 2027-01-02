@@ -19,11 +19,11 @@
     "name": "vlessfo",
     "ok": true,
     "error": null,
-    "links": 180,
+    "links": 179,
     "dups": 0,
-    "unique": 180,
+    "unique": 179,
     "tcp": 0,
-    "good": 180
+    "good": 179
    },
    {
     "name": "v17",
@@ -39,11 +39,11 @@
     "name": "v24",
     "ok": true,
     "error": null,
-    "links": 112,
+    "links": 102,
     "dups": 0,
-    "unique": 112,
+    "unique": 102,
     "tcp": 0,
-    "good": 112
+    "good": 102
    },
    {
     "name": "v26",
@@ -79,19 +79,29 @@
   "skipped": {},
   "parsed": 0,
   "totals": {
-   "links": 2760,
-   "parsed": 2760,
+   "links": 2749,
+   "parsed": 2749,
    "dups": 0,
-   "unique": 2760,
+   "unique": 2749,
    "tcp_ok": 0,
-   "working": 2760
+   "working": 2749
   },
   "top": [],
-  "finished": "2027-01-02T08:00:43+00:00",
+  "finished": "2027-01-02T09:00:43+00:00",
   "duration_sec": 4
  },
- "last_success": "2027-01-02T08:00:43+00:00",
+ "last_success": "2027-01-02T09:00:43+00:00",
  "history": [
+  {
+   "time": "2027-01-02T09:00:43+00:00",
+   "status": "success",
+   "mode": "all",
+   "subs_ok": 7,
+   "subs_total": 7,
+   "unique": 2749,
+   "working": 2749,
+   "duration_sec": 4
+  },
   {
    "time": "2027-01-02T08:00:43+00:00",
    "status": "success",
@@ -581,16 +591,6 @@
    "unique": 2786,
    "working": 2786,
    "duration_sec": 10
-  },
-  {
-   "time": "2026-12-31T07:00:48+00:00",
-   "status": "success",
-   "mode": "all",
-   "subs_ok": 7,
-   "subs_total": 7,
-   "unique": 2985,
-   "working": 2985,
-   "duration_sec": 5
   }
  ]
 }
